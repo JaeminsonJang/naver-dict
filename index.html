@@ -1,0 +1,2074 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="영단어장">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#4f46e5" id="metaThemeColor">
+  <title>나만의 영어 단어장 — Vocab Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'Apple SD Gothic Neo', 'Segoe UI', 'Roboto', 'Noto Sans KR', 'sans-serif']
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              200: '#c7d2fe',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" rel="stylesheet">
+  <style>
+    /* Safe area & mobile polish */
+    :root {
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-top: env(safe-area-inset-top, 0px);
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: contain;
+    }
+    body {
+      padding-top: var(--safe-top);
+      padding-bottom: calc(76px + var(--safe-bottom));
+    }
+    .bottom-nav {
+      padding-bottom: calc(8px + var(--safe-bottom));
+    }
+    /* 3D Flashcard flip */
+    .perspective-1000 {
+      perspective: 1000px;
+    }
+    .flip-inner {
+      position: relative;
+      width: 100%;
+      min-height: 320px;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .flip-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .flip-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .flip-back {
+      transform: rotateY(180deg);
+    }
+    /* Hide scrollbar for horizontal chips */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Subtle tap feedback */
+    .tap-scale:active {
+      transform: scale(0.975);
+    }
+    /* Modal sheet animation */
+    @keyframes slideUp {
+      from { transform: translateY(24px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.22s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen font-sans antialiased transition-colors duration-200">
+
+  <!-- App Shell Container -->
+  <div class="max-w-lg mx-auto min-h-screen relative flex flex-col">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-md border-b border-slate-200/70 dark:border-slate-800/70 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm shadow-brand-600/30 font-bold text-base">
+          V
+        </div>
+        <div>
+          <h1 class="text-base font-bold leading-tight tracking-tight">나만의 영어 단어장</h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400" id="headerSubtitle">118개 단어 수록 · SRS 복습</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="quickSpeechRateBtn" type="button" class="h-9 px-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 tap-scale flex items-center gap-1" title="발음 속도 전환">
+          <span>🔊</span>
+          <span id="headerRateLabel">1.0x</span>
+        </button>
+        <button id="quickThemeBtn" type="button" class="w-9 h-9 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 tap-scale flex items-center justify-center" title="테마 전환" aria-label="테마 전환">
+          <span id="headerThemeIcon">🌙</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 px-4 py-4">
+
+      <!-- ==================== TAB 1: HOME ==================== -->
+      <section id="tab-home" class="space-y-4 animate-fade-in">
+        <!-- Hero Stats Card -->
+        <div class="rounded-3xl bg-gradient-to-br from-indigo-600 via-brand-600 to-violet-600 text-white p-5 shadow-lg shadow-indigo-600/20 relative overflow-hidden">
+          <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-white/10 blur-xl pointer-events-none"></div>
+          <div class="flex items-start justify-between relative z-10">
+            <div>
+              <p class="text-indigo-100 text-xs font-medium mb-1">오늘 복습이 필요한 단어</p>
+              <div class="flex items-baseline gap-1.5">
+                <span id="statDueCount" class="text-4xl font-extrabold tracking-tight">0</span>
+                <span class="text-sm text-indigo-100 font-medium">개</span>
+              </div>
+            </div>
+            <div class="bg-white/15 backdrop-blur-sm border border-white/20 rounded-2xl px-3 py-2 text-right">
+              <p class="text-[11px] text-indigo-100">연속 학습일</p>
+              <p class="text-base font-bold leading-tight">🔥 <span id="statStreak">0</span>일</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 mt-5 relative z-10">
+            <div class="bg-white/12 rounded-2xl p-2.5 text-center backdrop-blur-xs">
+              <p class="text-[11px] text-indigo-100">오늘 푼 문제</p>
+              <p class="text-lg font-bold" id="statTodayCount">0</p>
+            </div>
+            <div class="bg-white/12 rounded-2xl p-2.5 text-center backdrop-blur-xs">
+              <p class="text-[11px] text-indigo-100">오늘 정답률</p>
+              <p class="text-lg font-bold"><span id="statTodayAcc">0</span>%</p>
+            </div>
+            <div class="bg-white/12 rounded-2xl p-2.5 text-center backdrop-blur-xs">
+              <p class="text-[11px] text-indigo-100">오답 노트</p>
+              <p class="text-lg font-bold" id="statWrongCount">0</p>
+            </div>
+          </div>
+
+          <div class="mt-4 relative z-10">
+            <div class="flex items-center justify-between text-xs text-indigo-100 mb-1.5">
+              <span>전체 마스터 진행률</span>
+              <span id="statMasterLabel">0 / 118 (0%)</span>
+            </div>
+            <div class="w-full h-2.5 bg-black/20 rounded-full overflow-hidden">
+              <div id="statMasterBar" class="h-full bg-emerald-300 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Primary Action Button -->
+        <button id="btnStartDailyReview" type="button" class="w-full min-h-[54px] rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold text-base shadow-md tap-scale flex items-center justify-center gap-2 transition">
+          <span>⚡</span>
+          <span>오늘의 복습 시작 (10문제)</span>
+        </button>
+
+        <!-- Study Setup Options -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-3.5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">학습 설정</h2>
+            <span class="text-xs text-slate-500 dark:text-slate-400" id="filteredPoolHint">선택 대상: 118개</span>
+          </div>
+
+          <!-- Category filter chips -->
+          <div>
+            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-2">카테고리 필터</p>
+            <div id="homeCategoryChips" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+
+          <!-- Question count & Scope -->
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <div>
+              <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1.5">문항 수</p>
+              <div class="grid grid-cols-4 gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+                <button type="button" data-count="5" class="home-count-btn min-h-[36px] rounded-lg text-xs font-semibold transition">5</button>
+                <button type="button" data-count="10" class="home-count-btn min-h-[36px] rounded-lg text-xs font-semibold transition">10</button>
+                <button type="button" data-count="20" class="home-count-btn min-h-[36px] rounded-lg text-xs font-semibold transition">20</button>
+                <button type="button" data-count="all" class="home-count-btn min-h-[36px] rounded-lg text-xs font-semibold transition">전체</button>
+              </div>
+            </div>
+            <div>
+              <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1.5">출제 대상</p>
+              <select id="homeScopeSelect" class="w-full h-[44px] px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-100 border-0 focus:ring-2 focus:ring-brand-500 outline-none">
+                <option value="due">복습 필요(Due) 우선</option>
+                <option value="all">전체 랜덤</option>
+                <option value="wrong">오답 노트만 풀기</option>
+                <option value="starred">별표(즐겨찾기)만</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Learning Mode Quick Launch -->
+        <div class="space-y-2">
+          <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100 px-0.5">학습 모드 선택</h2>
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" data-mode="cloze" class="mode-launch-btn text-left p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm tap-scale hover:border-brand-500 transition flex flex-col gap-2 min-h-[104px]">
+              <div class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xl">📝</div>
+              <div>
+                <p class="text-sm font-bold">예문 빈칸 퀴즈</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">문맥 속 어형 맞추기</p>
+              </div>
+            </button>
+            <button type="button" data-mode="meaning" class="mode-launch-btn text-left p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm tap-scale hover:border-brand-500 transition flex flex-col gap-2 min-h-[104px]">
+              <div class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xl">🎯</div>
+              <div>
+                <p class="text-sm font-bold">뜻 고르기</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">영단어 ↔ 핵심 뜻 4지선다</p>
+              </div>
+            </button>
+            <button type="button" data-mode="flashcard" class="mode-launch-btn text-left p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm tap-scale hover:border-brand-500 transition flex flex-col gap-2 min-h-[104px]">
+              <div class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xl">🃏</div>
+              <div>
+                <p class="text-sm font-bold">플래시카드</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">앞/뒤 플립 & SRS 평가</p>
+              </div>
+            </button>
+            <button type="button" data-mode="kr2en" class="mode-launch-btn text-left p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm tap-scale hover:border-brand-500 transition flex flex-col gap-2 min-h-[104px]">
+              <div class="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center text-xl">⌨️</div>
+              <div>
+                <p class="text-sm font-bold">한영 떠올리기</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">4지선다 / 스펠링 입력</p>
+              </div>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: QUIZ ==================== -->
+      <section id="tab-quiz" class="hidden space-y-4 animate-fade-in">
+        <!-- Empty / Mode Picker when no session active -->
+        <div id="quizIdleView" class="space-y-4">
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 text-center space-y-3">
+            <div class="text-4xl">🧠</div>
+            <h2 class="text-lg font-bold">학습 모드를 선택하세요</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">현재 설정된 필터와 문항 수로 바로 시작합니다.</p>
+            <div class="grid grid-cols-1 gap-2.5 pt-2">
+              <button type="button" data-mode="cloze" class="mode-launch-btn min-h-[48px] rounded-xl bg-brand-600 text-white font-semibold text-sm tap-scale">📝 예문 빈칸 퀴즈 시작</button>
+              <button type="button" data-mode="meaning" class="mode-launch-btn min-h-[48px] rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-semibold text-sm tap-scale">🎯 뜻 고르기 시작</button>
+              <button type="button" data-mode="flashcard" class="mode-launch-btn min-h-[48px] rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-semibold text-sm tap-scale">🃏 플래시카드 시작</button>
+              <button type="button" data-mode="kr2en" class="mode-launch-btn min-h-[48px] rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-semibold text-sm tap-scale">⌨️ 한영 떠올리기 시작</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Quiz Session View -->
+        <div id="quizActiveView" class="hidden space-y-4">
+          <!-- Session Top Bar -->
+          <div class="flex items-center justify-between gap-2">
+            <button id="btnQuitQuiz" type="button" class="min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 tap-scale">
+              ← 종료
+            </button>
+            <div class="flex-1 mx-1">
+              <div class="flex justify-between text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">
+                <span id="quizModeBadge">예문 빈칸 퀴즈</span>
+                <span id="quizProgressText">1 / 10</span>
+              </div>
+              <div class="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+                <div id="quizProgressBar" class="h-full bg-brand-600 rounded-full transition-all duration-300" style="width: 10%"></div>
+              </div>
+            </div>
+            <button id="quizStarBtn" type="button" class="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-lg flex items-center justify-center tap-scale" title="별표 토글">
+              ☆
+            </button>
+          </div>
+
+          <!-- KR->EN Submode Toggle -->
+          <div id="kr2enSubmodeWrap" class="hidden flex justify-center">
+            <div class="inline-flex p-1 rounded-xl bg-slate-200/80 dark:bg-slate-800">
+              <button id="submodeChoiceBtn" type="button" class="min-h-[36px] px-4 rounded-lg text-xs font-bold transition">4지선다 선택</button>
+              <button id="submodeTypingBtn" type="button" class="min-h-[36px] px-4 rounded-lg text-xs font-bold transition">직접 스펠링 입력</button>
+            </div>
+          </div>
+
+          <!-- Question Card -->
+          <div id="quizQuestionCard" class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
+            <!-- Populated dynamically for Cloze / Meaning / KR2EN -->
+          </div>
+
+          <!-- Flashcard View -->
+          <div id="quizFlashcardWrap" class="hidden space-y-4">
+            <div class="perspective-1000 w-full cursor-pointer" id="flashcardTapArea">
+              <div id="flashcardInner" class="flip-inner">
+                <!-- Front -->
+                <div class="flip-face rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
+                  <div class="flex items-center justify-between">
+                    <span id="fcFrontBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"></span>
+                    <button id="fcFrontSpeakBtn" type="button" class="min-h-[40px] px-3 rounded-xl bg-brand-50 dark:bg-brand-950/50 text-brand-600 dark:text-brand-200 text-xs font-semibold flex items-center gap-1 tap-scale">
+                      🔊 듣기
+                    </button>
+                  </div>
+                  <div class="text-center my-auto py-6">
+                    <p id="fcFrontTerm" class="text-3xl font-extrabold tracking-tight break-words"></p>
+                    <p id="fcFrontPhonetic" class="text-sm text-slate-500 dark:text-slate-400 mt-2"></p>
+                    <p id="fcFrontPos" class="text-xs font-medium text-brand-600 dark:text-indigo-400 mt-1.5"></p>
+                  </div>
+                  <p class="text-center text-xs text-slate-400 dark:text-slate-500">카드를 탭해서 뜻과 예문 확인</p>
+                </div>
+                <!-- Back -->
+                <div class="flip-face flip-back rounded-3xl bg-indigo-50/70 dark:bg-slate-900 border-2 border-brand-500/40 p-6 shadow-sm">
+                  <div class="flex items-center justify-between">
+                    <span id="fcBackTerm" class="text-sm font-bold text-brand-700 dark:text-indigo-300"></span>
+                    <button id="fcBackSpeakExampleBtn" type="button" class="min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-800 text-brand-600 dark:text-indigo-300 border border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center gap-1 tap-scale">
+                      🔊 예문
+                    </button>
+                  </div>
+                  <div class="space-y-3 my-auto py-3">
+                    <div>
+                      <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">핵심 뜻</p>
+                      <p id="fcBackMeaning" class="text-xl font-bold text-slate-900 dark:text-white mt-0.5 leading-snug"></p>
+                    </div>
+                    <div class="rounded-2xl bg-white dark:bg-slate-800/80 p-3.5 border border-slate-200/70 dark:border-slate-700/70">
+                      <p id="fcBackExample" class="text-sm font-medium text-slate-800 dark:text-slate-100 leading-relaxed"></p>
+                      <p id="fcBackExampleKo" class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed"></p>
+                    </div>
+                    <p id="fcBackNote" class="text-[11px] text-amber-700 dark:text-amber-400 hidden"></p>
+                  </div>
+                  <p class="text-center text-xs text-slate-400 dark:text-slate-500">아래 버튼으로 복습 주기를 기록하세요</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- SRS Rating Buttons -->
+            <div class="grid grid-cols-3 gap-2.5">
+              <button type="button" data-srs="again" class="fc-srs-btn min-h-[54px] rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 font-bold text-xs flex flex-col items-center justify-center tap-scale">
+                <span class="text-sm">다시</span>
+                <span class="text-[10px] font-medium opacity-80">오늘 재복습</span>
+              </button>
+              <button type="button" data-srs="hard" class="fc-srs-btn min-h-[54px] rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-900 text-amber-700 dark:text-amber-300 font-bold text-xs flex flex-col items-center justify-center tap-scale">
+                <span class="text-sm">헷갈림</span>
+                <span class="text-[10px] font-medium opacity-80">+1일 뒤</span>
+              </button>
+              <button type="button" data-srs="good" class="fc-srs-btn min-h-[54px] rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-900 text-emerald-700 dark:text-emerald-300 font-bold text-xs flex flex-col items-center justify-center tap-scale">
+                <span class="text-sm">외움</span>
+                <span class="text-[10px] font-medium opacity-80" id="fcGoodIntervalHint">간격 확대</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Options / Input Container -->
+          <div id="quizOptionsWrap" class="space-y-2.5"></div>
+
+          <!-- Feedback Explanation Panel -->
+          <div id="quizFeedbackWrap" class="hidden rounded-2xl p-4 border space-y-2.5 animate-slide-up"></div>
+
+          <!-- Next Button -->
+          <button id="btnNextQuestion" type="button" class="hidden w-full min-h-[52px] rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-base shadow-md tap-scale transition">
+            다음 문제 →
+          </button>
+        </div>
+
+        <!-- Quiz Result Summary View -->
+        <div id="quizResultView" class="hidden rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 text-center space-y-4 animate-slide-up">
+          <div class="text-5xl" id="resEmoji">🎉</div>
+          <div>
+            <h2 class="text-xl font-extrabold">세션 완료!</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1" id="resSubtitle"></p>
+          </div>
+          <div class="grid grid-cols-3 gap-2.5 py-2">
+            <div class="rounded-2xl bg-slate-50 dark:bg-slate-800 p-3">
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">총 문항</p>
+              <p class="text-xl font-bold" id="resTotal">0</p>
+            </div>
+            <div class="rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 p-3">
+              <p class="text-[11px] text-emerald-600 dark:text-emerald-400">정답</p>
+              <p class="text-xl font-bold text-emerald-700 dark:text-emerald-300" id="resCorrect">0</p>
+            </div>
+            <div class="rounded-2xl bg-rose-50 dark:bg-rose-950/40 p-3">
+              <p class="text-[11px] text-rose-600 dark:text-rose-400">오답</p>
+              <p class="text-xl font-bold text-rose-700 dark:text-rose-300" id="resWrong">0</p>
+            </div>
+          </div>
+          <div id="resWrongListWrap" class="hidden text-left space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <p class="text-xs font-bold text-rose-600 dark:text-rose-400">이번 세션 틀린 단어</p>
+            <div id="resWrongList" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
+          </div>
+          <div class="grid grid-cols-1 gap-2 pt-2">
+            <button id="btnRetryWrong" type="button" class="hidden min-h-[48px] rounded-xl bg-rose-600 text-white font-bold text-sm tap-scale">틀린 단어만 다시 풀기</button>
+            <button id="btnRestartSame" type="button" class="min-h-[48px] rounded-xl bg-brand-600 text-white font-bold text-sm tap-scale">같은 모드로 다시 학습</button>
+            <button id="btnBackHome" type="button" class="min-h-[48px] rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-semibold text-sm tap-scale">홈으로 돌아가기</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: WORD LIST ==================== -->
+      <section id="tab-words" class="hidden space-y-3 animate-fade-in">
+        <!-- Search & Add -->
+        <div class="flex gap-2">
+          <div class="relative flex-1">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
+            <input id="wordSearchInput" type="search" placeholder="영어 단어, 뜻, 예문 검색..." class="w-full h-[46px] pl-9 pr-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+          </div>
+          <button id="btnOpenAddModal" type="button" class="h-[46px] px-3.5 rounded-2xl bg-brand-600 text-white text-xs font-bold whitespace-nowrap tap-scale shadow-sm">
+            + 새 단어
+          </button>
+        </div>
+
+        <!-- Status Filter Tabs -->
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="wordStatusChips">
+          <!-- Populated via JS -->
+        </div>
+
+        <!-- Category Filter Dropdown & Count -->
+        <div class="flex items-center justify-between gap-2 px-0.5">
+          <span class="text-xs font-semibold text-slate-500 dark:text-slate-400" id="wordListCountLabel">118개 단어</span>
+          <select id="wordCategorySelect" class="h-9 px-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 outline-none">
+            <!-- Populated via JS -->
+          </select>
+        </div>
+
+        <!-- Word Cards Container -->
+        <div id="wordListContainer" class="space-y-2.5"></div>
+      </section>
+
+      <!-- ==================== TAB 4: SETTINGS & BACKUP ==================== -->
+      <section id="tab-settings" class="hidden space-y-4 animate-fade-in">
+        <!-- Preferences -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-4">
+          <h2 class="text-sm font-bold">환경 설정</h2>
+
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p class="text-sm font-semibold">화면 테마</p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">시스템 / 라이트 / 다크 모드</p>
+            </div>
+            <div class="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+              <button type="button" data-theme-val="system" class="theme-opt-btn min-h-[36px] px-2.5 rounded-lg text-xs font-semibold transition">시스템</button>
+              <button type="button" data-theme-val="light" class="theme-opt-btn min-h-[36px] px-2.5 rounded-lg text-xs font-semibold transition">라이트</button>
+              <button type="button" data-theme-val="dark" class="theme-opt-btn min-h-[36px] px-2.5 rounded-lg text-xs font-semibold transition">다크</button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+            <div>
+              <p class="text-sm font-semibold">음성 발음 속도</p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Web Speech API (en-US)</p>
+            </div>
+            <div class="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+              <button type="button" data-rate-val="0.85" class="rate-opt-btn min-h-[36px] px-3 rounded-lg text-xs font-semibold transition">0.85x</button>
+              <button type="button" data-rate-val="1" class="rate-opt-btn min-h-[36px] px-3 rounded-lg text-xs font-semibold transition">1.0x</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Backup & Export -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+          <h2 class="text-sm font-bold">데이터 백업 및 내보내기</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">모든 학습 기록과 직접 추가한 단어는 기기(localStorage)에 저장됩니다. 기기 변경 시 JSON 백업을 이용하세요.</p>
+
+          <div class="grid grid-cols-1 gap-2.5 pt-1">
+            <button id="btnExportJson" type="button" class="min-h-[46px] px-4 rounded-xl bg-brand-50 dark:bg-brand-950/50 text-brand-700 dark:text-indigo-300 border border-brand-200 dark:border-indigo-900 font-semibold text-sm flex items-center justify-between tap-scale">
+              <span>학습 진도·단어 JSON 내보내기</span>
+              <span>⬇️</span>
+            </button>
+            <label class="min-h-[46px] px-4 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-semibold text-sm flex items-center justify-between tap-scale cursor-pointer">
+              <span>JSON 백업 파일 불러오기</span>
+              <span>⬆️</span>
+              <input id="inputImportJson" type="file" accept="application/json,.json" class="hidden">
+            </label>
+            <button id="btnExportCsv" type="button" class="min-h-[46px] px-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900 font-semibold text-sm flex items-center justify-between tap-scale">
+              <span>Anki 호환 CSV 다운로드</span>
+              <span>📄</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- GitHub Pages PWA Guide Card -->
+        <div class="rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-900/60 p-4 space-y-2">
+          <h2 class="text-sm font-bold text-indigo-900 dark:text-indigo-200">📱 갤럭시·아이폰 앱처럼 설치하기 (PWA)</h2>
+          <ol class="text-xs text-indigo-800/90 dark:text-indigo-200/80 space-y-1.5 list-decimal list-inside leading-relaxed">
+            <li>이 HTML 파일을 GitHub 저장소에 <code>index.html</code>로 업로드 후 <strong>GitHub Pages</strong>를 활성화합니다.</li>
+            <li>스마트폰 브라우저(삼성 인터넷/Chrome/Safari)로 접속합니다.</li>
+            <li>메뉴에서 <strong>‘홈 화면에 추가’</strong>를 누르면 주소창 없는 앱처럼 바로 실행됩니다.</li>
+          </ol>
+        </div>
+
+        <!-- Reset Zone -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/60 p-4 space-y-2.5">
+          <h2 class="text-sm font-bold text-rose-600 dark:text-rose-400">초기화</h2>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnResetWrong" type="button" class="min-h-[44px] rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-900 text-xs font-bold tap-scale">
+              오답 기록 초기화
+            </button>
+            <button id="btnResetAll" type="button" class="min-h-[44px] rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900 text-xs font-bold tap-scale">
+              전체 진도 초기화
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Navigation -->
+    <nav class="bottom-nav fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800">
+      <div class="max-w-lg mx-auto grid grid-cols-4 px-2 pt-1.5">
+        <button type="button" data-tab="home" class="nav-tab-btn min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl text-brand-600 dark:text-indigo-400 tap-scale">
+          <span class="text-lg leading-none">🏠</span>
+          <span class="text-[11px] font-bold">홈</span>
+        </button>
+        <button type="button" data-tab="quiz" class="nav-tab-btn min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl text-slate-500 dark:text-slate-400 tap-scale">
+          <span class="text-lg leading-none">⚡</span>
+          <span class="text-[11px] font-semibold">퀴즈</span>
+        </button>
+        <button type="button" data-tab="words" class="nav-tab-btn min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl text-slate-500 dark:text-slate-400 tap-scale">
+          <span class="text-lg leading-none">📚</span>
+          <span class="text-[11px] font-semibold">단어장</span>
+        </button>
+        <button type="button" data-tab="settings" class="nav-tab-btn min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl text-slate-500 dark:text-slate-400 tap-scale">
+          <span class="text-lg leading-none">⚙️</span>
+          <span class="text-[11px] font-semibold">설정·백업</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ==================== MODAL: WORD DETAIL SHEET ==================== -->
+  <div id="wordDetailModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-lg bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[88vh] overflow-y-auto animate-slide-up border border-slate-200 dark:border-slate-800">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span id="detailCategoryBadge" class="inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-indigo-300 mb-1.5"></span>
+          <h3 id="detailTerm" class="text-2xl font-extrabold tracking-tight"></h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <span id="detailPhonetic"></span> · <span id="detailPos" class="font-semibold text-slate-700 dark:text-slate-300"></span>
+          </p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="detailSpeakBtn" type="button" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center tap-scale" title="발음 듣기">🔊</button>
+          <button id="detailStarBtn" type="button" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-lg flex items-center justify-center tap-scale" title="별표">☆</button>
+          <button id="detailCloseBtn" type="button" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold flex items-center justify-center tap-scale">✕</button>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/70 p-4 space-y-1">
+        <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">핵심 뜻</p>
+        <p id="detailMeaning" class="text-base font-bold leading-snug"></p>
+      </div>
+
+      <div class="rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <p class="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">예문</p>
+          <button id="detailSpeakExampleBtn" type="button" class="text-xs font-semibold text-brand-600 dark:text-indigo-300 tap-scale">🔊 예문 듣기</button>
+        </div>
+        <p id="detailExample" class="text-sm font-medium leading-relaxed"></p>
+        <p id="detailExampleKo" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+      </div>
+
+      <p id="detailNote" class="hidden text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 rounded-xl p-3 border border-amber-200/70 dark:border-amber-900/60"></p>
+
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="rounded-xl bg-slate-50 dark:bg-slate-800 p-2.5">
+          <p class="text-[10px] text-slate-500 dark:text-slate-400">오답 횟수</p>
+          <p id="detailWrongCount" class="text-sm font-bold text-rose-600 dark:text-rose-400">0</p>
+        </div>
+        <div class="rounded-xl bg-slate-50 dark:bg-slate-800 p-2.5">
+          <p class="text-[10px] text-slate-500 dark:text-slate-400">복습 간격</p>
+          <p id="detailInterval" class="text-sm font-bold">미학습</p>
+        </div>
+        <div class="rounded-xl bg-slate-50 dark:bg-slate-800 p-2.5">
+          <p class="text-[10px] text-slate-500 dark:text-slate-400">반복 횟수</p>
+          <p id="detailReps" class="text-sm font-bold">0</p>
+        </div>
+      </div>
+
+      <div class="flex gap-2 pt-1">
+        <button id="detailEditBtn" type="button" class="flex-1 min-h-[46px] rounded-xl bg-slate-100 dark:bg-slate-800 font-semibold text-sm tap-scale">편집</button>
+        <button id="detailDeleteBtn" type="button" class="flex-1 min-h-[46px] rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900 font-semibold text-sm tap-scale">삭제</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD / EDIT WORD ==================== -->
+  <div id="wordFormModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <form id="wordForm" class="w-full max-w-lg bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl p-5 space-y-3 max-h-[90vh] overflow-y-auto animate-slide-up border border-slate-200 dark:border-slate-800">
+      <div class="flex items-center justify-between">
+        <h3 id="wordFormTitle" class="text-base font-bold">새 단어 추가</h3>
+        <button id="wordFormCloseBtn" type="button" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold">✕</button>
+      </div>
+      <input type="hidden" id="formWordId">
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">단어 (필수)</label>
+          <input id="formTerm" required type="text" placeholder="예: resilient" class="w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">발음기호</label>
+          <input id="formPhonetic" type="text" placeholder="예: /rɪˈzɪliənt/" class="w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">품사</label>
+          <input id="formPos" type="text" placeholder="예: 형용사" class="w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">카테고리</label>
+          <select id="formCategory" class="w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+            <option>비즈니스·금융</option>
+            <option>법률·정치</option>
+            <option>의학·건강</option>
+            <option>일상·가족</option>
+            <option selected>일반·어휘</option>
+            <option>숙어·표현</option>
+            <option>한영</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="block text-[11px] font-semibold text-slate-500 mb-1">뜻 (필수)</label>
+        <input id="formMeaning" required type="text" placeholder="예: 회복력이 있는, 탄력적인" class="w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+      </div>
+      <div>
+        <label class="block text-[11px] font-semibold text-slate-500 mb-1">예문</label>
+        <textarea id="formExample" rows="2" placeholder="영어 예문을 입력하세요" class="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+      </div>
+      <div>
+        <label class="block text-[11px] font-semibold text-slate-500 mb-1">빈칸 정답 어형 (선택, 미입력 시 단어 그대로)</label>
+        <input id="formBlankTarget" type="text" placeholder="예문 속 빈칸으로 뚫을 어형" class="w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+      </div>
+      <div>
+        <label class="block text-[11px] font-semibold text-slate-500 mb-1">예문 해석</label>
+        <input id="formExampleKo" type="text" placeholder="예문의 한국어 해석" class="w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+      </div>
+      <button type="submit" class="w-full min-h-[48px] rounded-xl bg-brand-600 text-white font-bold text-sm tap-scale">저장하기</button>
+    </form>
+  </div>
+
+  <!-- ==================== CUSTOM CONFIRM / MESSAGE DIALOG ==================== -->
+  <div id="customDialog" class="hidden fixed inset-0 z-[60] bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-xs bg-white dark:bg-slate-900 rounded-3xl p-5 space-y-4 shadow-xl border border-slate-200 dark:border-slate-800 animate-slide-up">
+      <h3 id="dialogTitle" class="text-base font-bold">확인</h3>
+      <p id="dialogMessage" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+      <div class="flex gap-2 pt-1">
+        <button id="dialogCancelBtn" type="button" class="flex-1 min-h-[44px] rounded-xl bg-slate-100 dark:bg-slate-800 font-semibold text-sm tap-scale">취소</button>
+        <button id="dialogConfirmBtn" type="button" class="flex-1 min-h-[44px] rounded-xl bg-rose-600 text-white font-semibold text-sm tap-scale">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="pointer-events-none fixed left-1/2 -translate-x-1/2 bottom-24 z-[70] opacity-0 transition-all duration-200 bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap"></div>
+
+  <script>
+    // ============================================================
+    // 1. BUILT-IN VOCABULARY DATA (118 curated entries from PDF)
+    // ============================================================
+    const BUILTIN_WORDS = [
+      { id: 1, term: "hands-on", phonetic: "/ˌhændzˈɑːn/", pos: "형용사", meaning: "직접 해 보는, 실천하는", category: "일반·어휘", example: "This course offers hands-on computer training for beginners.", blankTarget: "hands-on", exampleKo: "이 강좌는 초보자들을 위해 직접 해 보는 컴퓨터 훈련을 제공한다.", note: "OCR 오탈자 jhands-lon 교정" },
+      { id: 2, term: "liaison", phonetic: "/liˈeɪzɑːn/", pos: "명사", meaning: "연락, 연락 담당자; (배우자 외) 정사", category: "비즈니스·금융", example: "Our role is to ensure liaison between schools and parents.", blankTarget: "liaison", exampleKo: "우리의 역할은 학교와 학부모 사이의 연락을 보장하는 것이다.", note: "" },
+      { id: 3, term: "poise", phonetic: "/pɔɪz/", pos: "명사/동사", meaning: "침착, 균형; 태세를 취하다", category: "일반·어휘", example: "The hawk poised in mid-air ready to swoop.", blankTarget: "poised", exampleKo: "매는 허공에서 덤벼들 태세를 하고 있었다.", note: "" },
+      { id: 4, term: "opium", phonetic: "/ˈoʊpiəm/", pos: "명사", meaning: "아편", category: "의학·건강", example: "The trade in opium caused severe social problems in the region.", blankTarget: "opium", exampleKo: "아편 거래는 그 지역에 심각한 사회 문제를 초래했다.", note: "" },
+      { id: 5, term: "ergo", phonetic: "/ˈɜːrɡoʊ/", pos: "부사", meaning: "그러므로(therefore)", category: "일반·어휘", example: "He missed the final train; ergo, he had to stay overnight.", blankTarget: "ergo", exampleKo: "그는 막차를 놓쳤으므로, 하룻밤을 묵어야 했다.", note: "" },
+      { id: 6, term: "acquiesce", phonetic: "/ˌækwiˈes/", pos: "동사", meaning: "묵인하다, 마지못해 동의하다", category: "법률·정치", example: "Senior government figures must have acquiesced in the cover-up.", blankTarget: "acquiesced", exampleKo: "정부 고위 공직자들이 그 은폐 공작을 묵인했음이 분명하다.", note: "" },
+      { id: 7, term: "alias", phonetic: "/ˈeɪliəs/", pos: "명사/부사", meaning: "가명; 일명 ...라 불리는", category: "법률·정치", example: "He checked into the hotel under an alias.", blankTarget: "alias", exampleKo: "그는 가명으로 호텔에 투숙했다.", note: "" },
+      { id: 8, term: "reprimand", phonetic: "/ˈreprɪmænd/", pos: "동사/명사", meaning: "질책하다; 질책", category: "비즈니스·금융", example: "The officers were severely reprimanded for their unprofessional behaviour.", blankTarget: "reprimanded", exampleKo: "그 경찰관들은 전문가답지 못한 행동을 한 데 대해 심한 질책을 받았다.", note: "" },
+      { id: 9, term: "soothe", phonetic: "/suːð/", pos: "동사", meaning: "(마음을) 달래다; (통증을) 완화하다", category: "의학·건강", example: "The music soothed her for a while.", blankTarget: "soothed", exampleKo: "그 음악이 그녀를 한동안 달래 주었다.", note: "" },
+      { id: 10, term: "revamp", phonetic: "/ˌriːˈvæmp/", pos: "동사", meaning: "(더 보기 좋도록) 개조하다, 수리하다", category: "비즈니스·금융", example: "The company plans to revamp its outdated website before the launch.", blankTarget: "revamp", exampleKo: "그 회사는 출시 전에 낡은 웹사이트를 개조할 계획이다.", note: "" },
+      { id: 11, term: "power strip", phonetic: "/ˈpaʊər strɪp/", pos: "명사", meaning: "멀티탭", category: "일상·가족", example: "Please plug the monitor into the 6-outlet power strip under the desk.", blankTarget: "power strip", exampleKo: "모니터를 책상 아래 6구 멀티탭에 꽂아 주세요.", note: "" },
+      { id: 12, term: "instigate", phonetic: "/ˈɪnstɪɡeɪt/", pos: "동사", meaning: "실시[착수]하게 하다; 부추기다, 선동하다", category: "법률·정치", example: "The government has instigated a programme of economic reform.", blankTarget: "instigated", exampleKo: "정부가 경제 개혁 프로그램을 실시하게 했다.", note: "" },
+      { id: 13, term: "resuscitate", phonetic: "/rɪˈsʌsɪteɪt/", pos: "동사", meaning: "(인공호흡법 등으로) 소생시키다", category: "의학·건강", example: "He had a heart attack and all attempts to resuscitate him failed.", blankTarget: "resuscitate", exampleKo: "그는 심장마비를 일으켰고 그를 소생시키려는 모든 시도는 실패했다.", note: "" },
+      { id: 14, term: "susceptible", phonetic: "/səˈseptəbl/", pos: "형용사", meaning: "민감한, 영향받기 쉬운; 예민한; ...할 수 있는", category: "일반·어휘", example: "He's highly susceptible to flattery.", blankTarget: "susceptible", exampleKo: "그는 아첨에 대단히 민감하다.", note: "OCR 오역 '아침'→'아첨' 교정" },
+      { id: 15, term: "negate", phonetic: "/nɪˈɡeɪt/", pos: "동사", meaning: "무효화하다, 효력이 없게 만들다; 부인하다", category: "의학·건강", example: "Alcohol negates the effects of the drug.", blankTarget: "negates", exampleKo: "술을 마시면 그 약이 효과가 없다.", note: "" },
+      { id: 16, term: "afflict", phonetic: "/əˈflɪkt/", pos: "동사", meaning: "괴롭히다, 피해를 입히다", category: "의학·건강", example: "About 40% of the country's population is afflicted with the disease.", blankTarget: "afflicted", exampleKo: "나라 인구의 40% 정도가 그 질병으로 고통받고 있다.", note: "" },
+      { id: 17, term: "impairment", phonetic: "/ɪmˈpermənt/", pos: "명사", meaning: "(신체적·정신적) 장애, 손상", category: "의학·건강", example: "Chronic exposure can cause impairment of the functions of the kidney.", blankTarget: "impairment", exampleKo: "만성적인 노출은 신장 기능 장애를 유발할 수 있다.", note: "" },
+      { id: 18, term: "protruding teeth", phonetic: "/proʊˈtruːdɪŋ tiːθ/", pos: "명사", meaning: "뻐드렁니", category: "일상·가족", example: "The dentist recommended braces to correct his protruding teeth.", blankTarget: "protruding teeth", exampleKo: "치과의사는 그의 뻐드렁니를 교정하기 위해 치아 교정을 권했다.", note: "" },
+      { id: 19, term: "unravel", phonetic: "/ʌnˈrævl/", pos: "동사", meaning: "(매듭·미스터리를) 풀다; 흐트러지다", category: "일반·어휘", example: "The discovery will help scientists unravel the mystery of the Ice Age.", blankTarget: "unravel", exampleKo: "그 발견은 과학자들이 빙하기의 미스터리를 푸는 데 도움이 될 것이다.", note: "" },
+      { id: 20, term: "protrude", phonetic: "/proʊˈtruːd/", pos: "동사", meaning: "튀어나오다, 돌출되다", category: "일반·어휘", example: "Be careful of the rusty nail that seems to protrude from the board.", blankTarget: "protrude", exampleKo: "판자에서 튀어나와 보이는 녹슨 못을 조심해라.", note: "" },
+      { id: 21, term: "slouch", phonetic: "/slaʊtʃ/", pos: "동사/명사", meaning: "구부정하니 서다[앉다]; 구부정한 자세", category: "일상·가족", example: "Sit up straight. Don't slouch.", blankTarget: "slouch", exampleKo: "똑바로 앉아. 구부정하게 하지 말고.", note: "" },
+      { id: 22, term: "predicament", phonetic: "/prɪˈdɪkəmənt/", pos: "명사", meaning: "곤경, 궁지", category: "비즈니스·금융", example: "Falling sales left the club in a serious financial predicament.", blankTarget: "predicament", exampleKo: "매출 하락으로 그 클럽은 심각한 재정적 곤경에 처했다.", note: "" },
+      { id: 23, term: "weather the storm", phonetic: "/ˈweðər ðə stɔːrm/", pos: "숙어", meaning: "폭풍우를 견뎌내다; 난국을 돌파하다", category: "숙어·표현", example: "I hope my boat can weather the storm.", blankTarget: "weather the storm", exampleKo: "내 배가 폭풍우를 견뎌낼 수 있기를 바란다.", note: "ride the storm 유의" },
+      { id: 24, term: "derogatory", phonetic: "/dɪˈrɑːɡətɔːri/", pos: "형용사", meaning: "경멸하는, 비판적인", category: "일반·어휘", example: "She was offended by his derogatory remarks during the meeting.", blankTarget: "derogatory", exampleKo: "그녀는 회의 중 그의 경멸적인 발언에 불쾌감을 느꼈다.", note: "" },
+      { id: 25, term: "derogate", phonetic: "/ˈderəɡeɪt/", pos: "동사", meaning: "폄하하다", category: "일반·어휘", example: "We should never derogate the hard work of our junior colleagues.", blankTarget: "derogate", exampleKo: "후배 동료들의 노고를 폄하해서는 안 된다.", note: "" },
+      { id: 26, term: "stay one's hand", phonetic: "/steɪ wʌnz hænd/", pos: "숙어", meaning: "행동을 억누르다, 자제하다", category: "숙어·표현", example: "After hearing the full story, the director decided to stay his hand.", blankTarget: "stay his hand", exampleKo: "전말을 듣고 난 뒤 이사는 행동을 자제하기로 했다.", note: "" },
+      { id: 27, term: "hoard", phonetic: "/hɔːrd/", pos: "명사/동사", meaning: "비축물; (비밀리에) 비축[저장]하다", category: "일반·어휘", example: "People started to hoard food and supplies ahead of the blizzard.", blankTarget: "hoard", exampleKo: "사람들은 눈보라를 앞두고 식량과 생필품을 비축하기 시작했다.", note: "" },
+      { id: 28, term: "masquerade", phonetic: "/ˌmæskəˈreɪd/", pos: "명사/동사", meaning: "가장, 가식; 가장 무도회; 가장하다", category: "일반·어휘", example: "Some commercial advertisers masquerade as private individuals online.", blankTarget: "masquerade", exampleKo: "일부 상업적 광고주들은 온라인에서 사사로운 개인으로 가장한다.", note: "" },
+      { id: 29, term: "pep", phonetic: "/pep/", pos: "명사", meaning: "생기, 활력", category: "일상·가족", example: "A quick walk outside gave her a little more pep for the afternoon.", blankTarget: "pep", exampleKo: "잠깐 밖을 걸으니 오후를 보낼 생기가 조금 더 돌았다.", note: "" },
+      { id: 30, term: "assimilate", phonetic: "/əˈsɪməleɪt/", pos: "동사", meaning: "완전히 이해[소화]하다; 동화되다; 흡수하다", category: "일반·어휘", example: "The committee will need time to assimilate this report.", blankTarget: "assimilate", exampleKo: "위원회가 이 보고서를 소화하려면 시간이 필요할 것이다.", note: "" },
+      { id: 31, term: "colonoscopy", phonetic: "/ˌkoʊləˈnɑːskəpi/", pos: "명사", meaning: "결장경 검사법(대장내시경 검사)", category: "의학·건강", example: "Doctors usually advise a routine colonoscopy after a certain age.", blankTarget: "colonoscopy", exampleKo: "의사들은 대개 일정 연령 이후 정기 대장내시경 검사를 권장한다.", note: "" },
+      { id: 32, term: "pharmaceutical", phonetic: "/ˌfɑːrməˈsuːtɪkl/", pos: "형용사/명사", meaning: "약학의, 제약의; 의약품", category: "의학·건강", example: "The firm invested heavily in the development of new pharmaceuticals.", blankTarget: "pharmaceuticals", exampleKo: "그 회사는 신약 개발에 막대한 투자를 했다.", note: "" },
+      { id: 33, term: "appease", phonetic: "/əˈpiːz/", pos: "동사", meaning: "달래다; 유화 정책을 쓰다", category: "법률·정치", example: "The move was widely seen as an attempt to appease critics of the regime.", blankTarget: "appease", exampleKo: "그 조치는 정권의 비판자들을 달래기 위한 시도로 널리 비춰졌다.", note: "" },
+      { id: 34, term: "assuage", phonetic: "/əˈsweɪdʒ/", pos: "동사", meaning: "(안 좋은 감정을) 누그러뜨리다, 달래다", category: "일반·어휘", example: "His calm explanation helped assuage the investors' fears.", blankTarget: "assuage", exampleKo: "그의 차분한 설명은 투자자들의 불안감을 누그러뜨리는 데 도움이 되었다.", note: "" },
+      { id: 35, term: "divest", phonetic: "/daɪˈvest/", pos: "동사", meaning: "처분하다[없애다]; (옷을) 벗다; 박탈하다", category: "비즈니스·금융", example: "The company is divesting itself of some of its assets.", blankTarget: "divesting", exampleKo: "그 회사는 자산 일부를 처분하고 있다.", note: "" },
+      { id: 36, term: "innocuous", phonetic: "/ɪˈnɑːkjuəs/", pos: "형용사", meaning: "악의 없는; 무해한, 위험하지 않은", category: "일반·어휘", example: "It seemed a perfectly innocuous remark.", blankTarget: "innocuous", exampleKo: "그것은 전혀 악의 없이 한 말 같았다.", note: "" },
+      { id: 37, term: "yardstick", phonetic: "/ˈjɑːrdstɪk/", pos: "명사", meaning: "기준, 척도; 야드 자", category: "비즈니스·금융", example: "Profit margin is a useful yardstick by which to measure efficiency.", blankTarget: "yardstick", exampleKo: "영업이익률은 효율성을 측정하는 유용한 척도이다.", note: "" },
+      { id: 38, term: "basher", phonetic: "/ˈbæʃər/", pos: "명사", meaning: "혹독한 비판자; 세게 때리는 사람", category: "일반·어휘", example: "Online critics sometimes act as relentless bashers of new policies.", blankTarget: "bashers", exampleKo: "온라인 비판가들은 때때로 새 정책에 대한 혹독한 비판자처럼 행동한다.", note: "" },
+      { id: 39, term: "precipitous", phonetic: "/prɪˈsɪpɪtəs/", pos: "형용사", meaning: "급작스러운; 가파른; 황망한", category: "비즈니스·금융", example: "Analysts were alarmed by the precipitous decline in exports.", blankTarget: "precipitous", exampleKo: "애널리스트들은 수출의 급감에 크게 우려했다.", note: "" },
+      { id: 40, term: "precipice", phonetic: "/ˈpresəpɪs/", pos: "명사", meaning: "벼랑", category: "일반·어휘", example: "The country was now on the edge of a precipice.", blankTarget: "precipice", exampleKo: "그 나라는 이제 벼랑 끝에 서 있었다.", note: "" },
+      { id: 41, term: "chronic", phonetic: "/ˈkrɑːnɪk/", pos: "형용사", meaning: "만성적인; 만성 질환자; 지독히 안 좋은", category: "의학·건강", example: "He has suffered from chronic arthritis for over ten years.", blankTarget: "chronic", exampleKo: "그는 10년 넘게 만성 관절염을 앓고 있다.", note: "" },
+      { id: 42, term: "ream", phonetic: "/riːm/", pos: "명사/동사", meaning: "(글의 양이) 많음; 종이 1연(500장); 속이다", category: "일반·어휘", example: "She wrote reams in the exam to explain her reasoning.", blankTarget: "reams", exampleKo: "그녀는 자신의 논리를 설명하기 위해 시험 때 많은 양을 썼다.", note: "" },
+      { id: 43, term: "clog", phonetic: "/klɑːɡ/", pos: "동사/명사", meaning: "막다, 막히다; 나막신", category: "일상·가족", example: "The narrow streets were clogged with traffic.", blankTarget: "clogged", exampleKo: "좁은 도로가 차들로 꽉 막혀 있었다.", note: "" },
+      { id: 44, term: "sputter", phonetic: "/ˈspʌtər/", pos: "동사", meaning: "펑펑[털털] 소리를 내다; 식식거리며 말하다", category: "일반·어휘", example: "'W-What?' sputtered Anna when she heard the unexpected news.", blankTarget: "sputtered", exampleKo: "뜻밖의 소식을 듣고 안나는 '뭐, 뭐라고?' 하며 식식거렸다.", note: "" },
+      { id: 45, term: "tribunal", phonetic: "/traɪˈbjuːnl/", pos: "명사", meaning: "재판소, 법원, 조사[심사] 위원회", category: "법률·정치", example: "She took her case to a tribunal for a fair review.", blankTarget: "tribunal", exampleKo: "그녀는 공정한 심사를 위해 자신의 사건을 조사 위원회에 제소했다.", note: "" },
+      { id: 46, term: "inundation", phonetic: "/ˌɪnənˈdeɪʃn/", pos: "명사", meaning: "범람, 침수; 쇄도, 충만", category: "일반·어휘", example: "Heavy monsoon rains caused severe inundation disasters in the valley.", blankTarget: "inundation", exampleKo: "폭우로 인해 계곡에 심각한 수해(침수 피해)가 발생했다.", note: "" },
+      { id: 47, term: "lexicon", phonetic: "/ˈleksɪkən/", pos: "명사", meaning: "(특정 분야·언어의) 어휘, 어휘 목록; 사전", category: "일반·어휘", example: "Beginners should first learn the lexicon of finance and economics.", blankTarget: "lexicon", exampleKo: "초보자들은 먼저 재정 경제 부문 어휘부터 익혀야 한다.", note: "" },
+      { id: 48, term: "Antipodes", phonetic: "/ænˈtɪpədiːz/", pos: "명사", meaning: "오스트레일리아와 뉴질랜드(영국의 대척지)", category: "일반·어휘", example: "He moved to the Antipodes to start a new life in Sydney.", blankTarget: "Antipodes", exampleKo: "그는 시드니에서 새 삶을 시작하려고 호주(대척지)로 이주했다.", note: "" },
+      { id: 49, term: "neologism", phonetic: "/niˈɑːlədʒɪzəm/", pos: "명사", meaning: "신조어, 새로운 표현[의미]", category: "일반·어휘", example: "Social media produces a new neologism almost every week.", blankTarget: "neologism", exampleKo: "소셜 미디어는 거의 매주 새로운 신조어를 만들어 낸다.", note: "" },
+      { id: 50, term: "sizzle", phonetic: "/ˈsɪzl/", pos: "동사", meaning: "지글지글 소리를 내다", category: "일상·가족", example: "We could hear the sizzling sausages on the grill from outside.", blankTarget: "sizzling", exampleKo: "밖에서도 그릴 위에서 지글지글 익는 소시지 소리가 들렸다.", note: "" },
+      { id: 51, term: "upbringing", phonetic: "/ˈʌpbrɪŋɪŋ/", pos: "명사", meaning: "양육, 훈육, (가정) 교육", category: "일상·가족", example: "He appears to have had a sheltered upbringing.", blankTarget: "upbringing", exampleKo: "그는 보호 속에 양육된 것처럼 보인다.", note: "" },
+      { id: 52, term: "prolific", phonetic: "/prəˈlɪfɪk/", pos: "형용사", meaning: "다작하는; 다산하는; 먹이·영양분이 풍부한", category: "일반·어휘", example: "She is a prolific author who publishes two novels a year.", blankTarget: "prolific", exampleKo: "그녀는 일 년에 소설 두 편을 출간하는 다작 작가다.", note: "" },
+      { id: 53, term: "acquisition", phonetic: "/ˌækwɪˈzɪʃn/", pos: "명사", meaning: "(기업) 인수; 습득; 구입[취득]한 것", category: "비즈니스·금융", example: "They have made acquisitions in several EU countries.", blankTarget: "acquisitions", exampleKo: "그들은 몇몇 유럽연합 국가들에서 기업 인수를 했다.", note: "" },
+      { id: 54, term: "stricture", phonetic: "/ˈstrɪktʃər/", pos: "명사", meaning: "심한 비난[혹평]; (행동에 대한) 제한[제약]", category: "법률·정치", example: "There are strictures against civil servants expressing political opinions.", blankTarget: "strictures", exampleKo: "공무원의 정치적 의견 표현에 대한 제한이 있다.", note: "" },
+      { id: 55, term: "purview", phonetic: "/ˈpɜːrvjuː/", pos: "명사", meaning: "(활동·직권 등의) 범위, 권한; 이해의 범위; 법전 조항", category: "법률·정치", example: "That regulatory dispute falls outside the purview of this committee.", blankTarget: "purview", exampleKo: "그 규제 분쟁은 이 위원회의 권한 범위 밖이다.", note: "" },
+      { id: 56, term: "laissez-faire", phonetic: "/ˌleɪseɪˈfer/", pos: "명사/형용사", meaning: "자유방임주의(의)", category: "비즈니스·금융", example: "Supporters argue that a laissez-faire economy encourages innovation.", blankTarget: "laissez-faire", exampleKo: "지지자들은 자유방임주의 경제가 혁신을 촉진한다고 주장한다.", note: "" },
+      { id: 57, term: "brunt", phonetic: "/brʌnt/", pos: "명사", meaning: "(공격·피해 등의) 예봉, 가장 큰 타격", category: "일반·어휘", example: "Small businesses bore the brunt of the sudden rate hike.", blankTarget: "brunt", exampleKo: "소규모 사업체들이 갑작스러운 금리 인상의 가장 큰 타격을 입었다.", note: "" },
+      { id: 58, term: "efficacy", phonetic: "/ˈefɪkəsi/", pos: "명사", meaning: "(특히 약이나 치료의) 효험, 유효성", category: "의학·건강", example: "The clinical trial was designed to test the efficacy of the vaccine.", blankTarget: "efficacy", exampleKo: "그 임상 시험은 백신의 효험을 검증하기 위해 설계되었다.", note: "" },
+      { id: 59, term: "stigma", phonetic: "/ˈstɪɡmə/", pos: "명사", meaning: "오명; (꽃의) 암술머리", category: "일반·어휘", example: "Efforts are underway to reduce the social stigma of alcoholism.", blankTarget: "stigma", exampleKo: "알코올 중독이라는 사회적 오명을 줄이기 위한 노력이 진행 중이다.", note: "" },
+      { id: 60, term: "faux pas", phonetic: "/ˌfoʊ ˈpɑː/", pos: "명사", meaning: "실례, 무례(사회적 결례)", category: "일상·가족", example: "Forgetting the host's name was an embarrassing faux pas at dinner.", blankTarget: "faux pas", exampleKo: "저녁 자리에서 집주인의 이름을 잊어버린 것은 난처한 실례였다.", note: "" },
+      { id: 61, term: "mannerism", phonetic: "/ˈmænərɪzəm/", pos: "명사", meaning: "(무의식적인) 버릇; 매너리즘; 마니에리즘", category: "일반·어휘", example: "Tapping his pen on the desk is one of his nervous mannerisms.", blankTarget: "mannerisms", exampleKo: "책상을 펜으로 두드리는 것은 그의 불안한 버릇 중 하나다.", note: "" },
+      { id: 62, term: "bequeath", phonetic: "/bɪˈkwiːð/", pos: "동사", meaning: "(유언장으로) 물려주다, 유증하다; 유산으로 남기다", category: "법률·정치", example: "He bequeathed his entire estate to his daughter.", blankTarget: "bequeathed", exampleKo: "그는 전 재산을 딸에게 물려주었다.", note: "" },
+      { id: 63, term: "indelible", phonetic: "/ɪnˈdeləbl/", pos: "형용사", meaning: "잊을[지울] 수 없는; 지워지지 않는", category: "일반·어휘", example: "The experience made an indelible impression on me.", blankTarget: "indelible", exampleKo: "그 경험은 나에게 잊을 수 없는 각인을 남겼다.", note: "" },
+      { id: 64, term: "몸조리", phonetic: "/momjori/", pos: "한영(명사)", meaning: "recuperation (산후 몸조리 등)", category: "한영", example: "After she gave birth, my wife went to her parents' home to recuperate.", blankTarget: "recuperate", exampleKo: "아내는 산후 몸조리를 위해 친정에 갔다.", note: "명사: recuperation" },
+      { id: 65, term: "pacifier", phonetic: "/ˈpæsɪfaɪər/", pos: "명사", meaning: "공갈 젖꼭지(아기 쪽쪽이); 진정시키는 사람[것]", category: "일상·가족", example: "The baby finally stopped crying after we gave her a pacifier.", blankTarget: "pacifier", exampleKo: "아기에게 공갈 젖꼭지를 물려주자 마침내 울음을 그쳤다.", note: "PDF 누락 뜻 보완" },
+      { id: 66, term: "plump", phonetic: "/plʌmp/", pos: "형용사/동사", meaning: "통통한, 포동포동한; 불룩한; 불룩하게 하다", category: "일상·가족", example: "He leaned forward while the nurse plumped up his pillows.", blankTarget: "plumped", exampleKo: "그는 간호사가 베개를 불룩하게 만들어 주는 동안 몸을 앞으로 숙였다.", note: "" },
+      { id: 67, term: "nana and papa", phonetic: "/ˈnænə ənd ˈpɑːpə/", pos: "명사구", meaning: "할머니와 할아버지", category: "일상·가족", example: "We are visiting nana and papa this weekend with the baby.", blankTarget: "nana and papa", exampleKo: "우리는 이번 주말에 아기와 함께 할머니와 할아버지를 뵈러 간다.", note: "" },
+      { id: 68, term: "new", phonetic: "/nuː/", pos: "형용사/명사", meaning: "새, 새로운; 새 것", category: "일반·어휘", example: "Have you read her new novel?", blankTarget: "new", exampleKo: "그녀의 새 소설 읽어 봤니?", note: "" },
+      { id: 69, term: "run for", phonetic: "/rʌn fɔːr/", pos: "숙어", meaning: "...에 입후보하다; ...을 부르러 달려가다", category: "숙어·표현", example: "At age 45, he decided to run for a political office.", blankTarget: "run for", exampleKo: "45세의 나이에 그는 공직에 출마하기로 결정했다.", note: "" },
+      { id: 70, term: "year-end", phonetic: "/ˈjɪrend/", pos: "명사/형용사", meaning: "연말(의)", category: "비즈니스·금융", example: "The finance team is busy preparing the year-end report.", blankTarget: "year-end", exampleKo: "재무팀은 연말 보고서를 준비하느라 바쁘다.", note: "" },
+      { id: 71, term: "coat-tail", phonetic: "/ˈkoʊtteɪl/", pos: "명사", meaning: "(선거에서 강한 후보 덕분에 당선되는) 후광; 옷 뒷자락", category: "법률·정치", example: "Several weaker candidates rode into office on the senator's coat-tails.", blankTarget: "coat-tails", exampleKo: "몇몇 약한 후보들이 상원의원의 후광에 업혀 당선되었다.", note: "" },
+      { id: 72, term: "buoyant", phonetic: "/ˈbɔɪənt, ˈbuːjənt/", pos: "형용사", meaning: "활황인, 경기가 좋은; 자신감에 찬; 부력이 있는", category: "비즈니스·금융", example: "They were all in a buoyant mood after the strong earnings.", blankTarget: "buoyant", exampleKo: "호실적 발표 후 그들은 모두 자신감에 차 있었다.", note: "" },
+      { id: 73, term: "stave off", phonetic: "/steɪv ɔːf/", pos: "숙어", meaning: "피하다, 간신히 모면하다, 막아내다", category: "숙어·표현", example: "Emergency funding helped the startup stave off bankruptcy.", blankTarget: "stave off", exampleKo: "긴급 자금 조달 덕분에 그 스타트업은 파산을 간신히 모면했다.", note: "" },
+      { id: 74, term: "wreak", phonetic: "/riːk/", pos: "동사", meaning: "(큰 피해 등을) 입히다[가하다] (wreak havoc)", category: "숙어·표현", example: "Their policies would wreak havoc on the economy.", blankTarget: "wreak", exampleKo: "그들의 정책은 경제에 엄청난 피해를 입힐 것이다.", note: "관용표현: wreak havoc" },
+      { id: 75, term: "concession stand", phonetic: "/kənˈseʃn stænd/", pos: "명사", meaning: "구내 매장[매점]", category: "일상·가족", example: "Let's grab popcorn at the concession stand before the movie starts.", blankTarget: "concession stand", exampleKo: "영화 시작 전에 매점에서 팝콘을 사자.", note: "" },
+      { id: 76, term: "pull the plug on", phonetic: "/pʊl ðə plʌɡ ɑːn/", pos: "숙어", meaning: "중단시키다, 제거하다; 생명 유지 장치를 떼다", category: "숙어·표현", example: "Management decided to pull the plug on the unprofitable project.", blankTarget: "pull the plug on", exampleKo: "경영진은 수익성이 없는 프로젝트를 중단하기로 결정했다.", note: "" },
+      { id: 77, term: "incumbent", phonetic: "/ɪnˈkʌmbənt/", pos: "명사/형용사", meaning: "재임자; 재임 중인; 의무적으로 필요한", category: "법률·정치", example: "The incumbent president is seeking re-election this fall.", blankTarget: "incumbent", exampleKo: "재임 중인 대통령은 올가을 재선에 도전하고 있다.", note: "" },
+      { id: 78, term: "인공 분만", phonetic: "artificial labor", pos: "한영(명사)", meaning: "artificial labor (인공적 보조·수술 출산)", category: "한영", example: "When natural delivery is difficult, doctors may recommend artificial labor.", blankTarget: "artificial labor", exampleKo: "자연적으로 출산하기 어려울 때 의사가 인공 분만을 권할 수 있다.", note: "" },
+      { id: 79, term: "자연 분만", phonetic: "natural childbirth", pos: "한영(명사)", meaning: "natural childbirth (인공적 도움 없는 출산)", category: "한영", example: "She hoped to prepare for natural childbirth through breathing classes.", blankTarget: "natural childbirth", exampleKo: "그녀는 호흡 수업을 통해 자연 분만을 준비하기를 바랐다.", note: "" },
+      { id: 80, term: "congestion", phonetic: "/kənˈdʒestʃən/", pos: "명사", meaning: "혼잡; 충혈·울혈·점액에 의한 막힘", category: "의학·건강", example: "Morning commuters face heavy traffic congestion and pollution.", blankTarget: "congestion", exampleKo: "아침 출근길에는 심한 교통 혼잡과 공해를 겪는다.", note: "" },
+      { id: 81, term: "eensy", phonetic: "/ˈiːnsi/", pos: "형용사", meaning: "아주 작은(어린아이 표현)", category: "일상·가족", example: "Give me an eensy candy!", blankTarget: "eensy", exampleKo: "아주 작은 사탕 주세요!", note: "" },
+      { id: 82, term: "lifer", phonetic: "/ˈlaɪfər/", pos: "명사", meaning: "종신형 재소자", category: "법률·정치", example: "The documentary interviewed a lifer who had spent thirty years in prison.", blankTarget: "lifer", exampleKo: "그 다큐멘터리는 30년간 복역한 종신형 재소자를 인터뷰했다.", note: "" },
+      { id: 83, term: "usher", phonetic: "/ˈʌʃər/", pos: "명사", meaning: "좌석 안내원; 법정의 정리; 결혼식 안내 담당자", category: "일상·가족", example: "An usher showed us to our seats before the concert began.", blankTarget: "usher", exampleKo: "공연 시작 전 안내원이 우리를 좌석으로 안내해 주었다.", note: "" },
+      { id: 84, term: "signature", phonetic: "/ˈsɪɡnətʃər/", pos: "명사", meaning: "서명; 서명하기; 특징", category: "비즈니스·금융", example: "Two copies of the contract will be sent to you for signature.", blankTarget: "signature", exampleKo: "당신이 서명하시도록 계약서 사본 두 부를 보내 드리겠습니다.", note: "" },
+      { id: 85, term: "kiosk", phonetic: "/ˈkiːɑːsk/", pos: "명사", meaning: "키오스크(신문·음료 매점); 공중전화 박스", category: "일상·가족", example: "I bought a bottle of water from the kiosk near the station.", blankTarget: "kiosk", exampleKo: "나는 역 근처 매점에서 생수 한 병을 샀다.", note: "" },
+      { id: 86, term: "New York", phonetic: "/nuː jɔːrk/", pos: "고유명사", meaning: "뉴욕 주 / 뉴욕 시; 라이·버본 위스키 칵테일", category: "일반·어휘", example: "New York is nicknamed the Empire State, and the city is the Big Apple.", blankTarget: "New York", exampleKo: "뉴욕 주는 엠파이어 스테이트, 뉴욕 시는 빅 애플로 불린다.", note: "" },
+      { id: 87, term: "through and through", phonetic: "/θruː ænd θruː/", pos: "숙어", meaning: "하나부터 열까지, 속속들이", category: "숙어·표현", example: "He's British through and through.", blankTarget: "through and through", exampleKo: "그는 속속들이 영국 사람이다.", note: "" },
+      { id: 88, term: "RSVP", phonetic: "/ˌɑːr es viː ˈpiː/", pos: "약어", meaning: "회답 주시기 바랍니다 (초대장)", category: "일상·가족", example: "Please RSVP by Friday so we can confirm the dinner seating.", blankTarget: "RSVP", exampleKo: "저녁 좌석을 확정할 수 있도록 금요일까지 회답해 주세요.", note: "" },
+      { id: 89, term: "ferocious", phonetic: "/fəˈroʊʃəs/", pos: "형용사", meaning: "흉포한; 맹렬한, 격렬한", category: "일반·어휘", example: "A ferocious storm swept across the coastal town overnight.", blankTarget: "ferocious", exampleKo: "밤새 맹렬한 폭풍이 해안 마을을 휩쓸었다.", note: "" },
+      { id: 90, term: "Juneteenth", phonetic: "/ˈdʒuːntiːnθ/", pos: "명사", meaning: "미국 텍사스주 흑인 노예 해방 기념일(6월 19일)", category: "법률·정치", example: "Many communities hold parades and lectures to celebrate Juneteenth.", blankTarget: "Juneteenth", exampleKo: "많은 지역사회가 준틴스(노예 해방 기념일)를 기념해 퍼레이드와 강연을 연다.", note: "" },
+      { id: 91, term: "corsage", phonetic: "/kɔːrˈsɑːʒ/", pos: "명사", meaning: "코르사주(행사용 작은 꽃 장식)", category: "일상·가족", example: "She pinned a white rose corsage to her dress for the ceremony.", blankTarget: "corsage", exampleKo: "그녀는 행사에 맞춰 드레스에 흰 장미 코르사주를 달았다.", note: "" },
+      { id: 92, term: "카네이션", phonetic: "carnation", pos: "한영(명사)", meaning: "carnation, clove pink", category: "한영", example: "I put red carnation corsages on my parents for Parents' Day.", blankTarget: "carnation", exampleKo: "어버이날에 부모님께 빨간 카네이션을 달아 드렸다.", note: "" },
+      { id: 93, term: "on the heels of", phonetic: "/ɑːn ðə hiːlz əv/", pos: "숙어", meaning: "~의 뒤를 바짝 뒤따라서, ~에 잇따라서", category: "숙어·표현", example: "The announcement came on the heels of last week's rate decision.", blankTarget: "on the heels of", exampleKo: "그 발표는 지난주 금리 결정에 잇따라서 나왔다.", note: "" },
+      { id: 94, term: "silhouette", phonetic: "/ˌsɪluˈet/", pos: "명사", meaning: "검은 윤곽, 실루엣; 외형", category: "일반·어휘", example: "The dress is fitted to give you a flattering silhouette.", blankTarget: "silhouette", exampleKo: "그 드레스는 몸에 꼭 맞아서 멋진 실루엣을 만들어 준다.", note: "" },
+      { id: 95, term: "inquiry", phonetic: "/ɪnˈkwaɪəri/", pos: "명사", meaning: "질문, 문의, 조회; 조사, 심리; 탐구", category: "법률·정치", example: "We received an inquiry about the schedule from a prospective client.", blankTarget: "inquiry", exampleKo: "잠재 고객으로부터 일정에 관한 문의를 받았다.", note: "" },
+      { id: 96, term: "subpoena", phonetic: "/səˈpiːnə/", pos: "명사/동사", meaning: "(법원의) 소환장; 소환하다", category: "법률·정치", example: "The court subpoenaed her to appear as a witness.", blankTarget: "subpoenaed", exampleKo: "법원이 그녀를 증인으로 출두하도록 소환했다.", note: "파생: a subpoenaed party 소환인" },
+      { id: 97, term: "skirmish", phonetic: "/ˈskɜːrmɪʃ/", pos: "명사/동사", meaning: "소규모 접전[충돌], 작은 언쟁; 충돌하다", category: "법률·정치", example: "There was a brief skirmish between rival factions outside the hall.", blankTarget: "skirmish", exampleKo: "회관 밖에서 대립 파벌 간에 짧은 소규모 충돌이 있었다.", note: "" },
+      { id: 98, term: "associate", phonetic: "/əˈsoʊʃieɪt/", pos: "동사/형용사/명사", meaning: "연상하다, 결부짓다; 준-, 제휴한; 동료", category: "비즈니스·금융", example: "I always associate the smell of baking with my childhood.", blankTarget: "associate", exampleKo: "나는 빵 굽는 냄새를 맡으면 항상 어린 시절이 연상된다.", note: "" },
+      { id: 99, term: "attend a formal function", phonetic: "/əˈtend ə ˈfɔːrml ˈfʌŋkʃn/", pos: "숙어", meaning: "공식 행사에 참가하다", category: "숙어·표현", example: "She bought a dark suit to attend a formal function next week.", blankTarget: "attend a formal function", exampleKo: "그녀는 다음 주 공식 행사에 참가하려고 어두운 정장을 샀다.", note: "" },
+      { id: 100, term: "cutlery", phonetic: "/ˈkʌtləri/", pos: "명사", meaning: "(식탁용) 날붙이류(나이프·포크·숟가락 등)", category: "일상·가족", example: "Please set out the plates and cutlery before the guests arrive.", blankTarget: "cutlery", exampleKo: "손님들이 오기 전에 접시와 식기(날붙이류)를 놓아 주세요.", note: "" },
+      { id: 101, term: "crunch", phonetic: "/krʌntʃ/", pos: "명사/동사/형용사", meaning: "중대 상황; 부족 사태; 으드득 씹다; 중대한", category: "비즈니스·금융", example: "He always helps, or so he says, but when it comes to the crunch he does nothing.", blankTarget: "crunch", exampleKo: "그는 늘 도와주겠다고 말하지만 중대 상황이 되면 아무것도 하지 않는다.", note: "" },
+      { id: 102, term: "medicate", phonetic: "/ˈmedɪkeɪt/", pos: "동사", meaning: "약을 투여하다", category: "의학·건강", example: "The doctor decided not to medicate the mild symptoms right away.", blankTarget: "medicate", exampleKo: "의사는 가벼운 증상에 즉시 약을 투여하지 않기로 했다.", note: "" },
+      { id: 103, term: "probation", phonetic: "/proʊˈbeɪʃn/", pos: "명사", meaning: "보호 관찰; (직장) 수습 기간; 근신 기간", category: "법률·정치", example: "The prisoner was put on probation for two years.", blankTarget: "probation", exampleKo: "그 재소자는 2년간 보호 관찰에 처해졌다.", note: "" },
+      { id: 104, term: "allocate", phonetic: "/ˈæləkeɪt/", pos: "동사", meaning: "(특정 목적을 위해 공식적으로) 할당하다", category: "비즈니스·금융", example: "More resources are being allocated to the project.", blankTarget: "allocated", exampleKo: "더 많은 자원이 그 프로젝트에 할당되고 있다.", note: "" },
+      { id: 105, term: "lucrative", phonetic: "/ˈluːkrətɪv/", pos: "형용사", meaning: "수익성이 좋은", category: "비즈니스·금융", example: "They recently signed a lucrative contract with an overseas distributor.", blankTarget: "lucrative", exampleKo: "그들은 최근 해외 유통업체와 수익성이 좋은 계약을 체결했다.", note: "" },
+      { id: 106, term: "definite", phonetic: "/ˈdefɪnət/", pos: "형용사/명사", meaning: "확실한, 확고한; 분명한, 뚜렷한", category: "일반·어휘", example: "Can you give me a definite answer by tomorrow?", blankTarget: "definite", exampleKo: "내일까지 확답을 주시겠어요?", note: "" },
+      { id: 107, term: "crutch", phonetic: "/krʌtʃ/", pos: "명사", meaning: "목발; 지나치게 의지하게 되는 사람[것]", category: "의학·건강", example: "After the accident I spent six months on crutches.", blankTarget: "crutches", exampleKo: "그 사고 후 나는 6개월 동안 목발을 짚고 다녔다.", note: "" },
+      { id: 108, term: "clutch", phonetic: "/klʌtʃ/", pos: "동사/명사", meaning: "(꽉) 움켜잡다; 클러치; 무리; 손아귀", category: "일반·어휘", example: "He clutched the child to him as the train pulled in.", blankTarget: "clutched", exampleKo: "열차가 들어오자 그는 아이를 자기 쪽으로 꽉 움켜잡았다.", note: "" },
+      { id: 109, term: "기생충", phonetic: "parasite", pos: "한영(명사)", meaning: "parasite (장내 기생충 / 비유적 기생충)", category: "한영", example: "He is like a parasite who lives off others even at the age of 40.", blankTarget: "parasite", exampleKo: "그는 나이 마흔에도 남에게 얹혀 사는 기생충 같은 존재다.", note: "" },
+      { id: 110, term: "pooch", phonetic: "/puːtʃ/", pos: "명사", meaning: "개 (구어)", category: "일상·가족", example: "Their friendly little pooch greeted every visitor at the door.", blankTarget: "pooch", exampleKo: "그들의 상냥한 작은 개가 문 앞에서 모든 방문객을 반겼다.", note: "" },
+      { id: 111, term: "dole", phonetic: "/doʊl/", pos: "명사/구동사", meaning: "실업 수당; dole out 조금씩 나눠 주다", category: "비즈니스·금융", example: "He has been on the dole for a year while searching for a job.", blankTarget: "dole", exampleKo: "그는 일자리를 찾는 동안 1년 동안 실업 수당을 받고 있다.", note: "구동사: dole out" },
+      { id: 112, term: "lead", phonetic: "/liːd/", pos: "동사/명사", meaning: "이끌다, 선두를 달리다; 선두, 단서, 주연, (개) 줄", category: "일반·어휘", example: "I tried to lead the discussion back to the main issue.", blankTarget: "lead", exampleKo: "나는 토론을 다시 주된 쟁점으로 이끌어 가 보려고 애를 썼다.", note: "" },
+      { id: 113, term: "collar", phonetic: "/ˈkɑːlər/", pos: "명사/동사", meaning: "칼라(깃), (개) 목걸이; 붙잡다, 체포하다", category: "일상·가족", example: "Police collared the culprit as he was leaving the premises.", blankTarget: "collared", exampleKo: "경찰이 구역을 빠져나가려던 피의자를 붙잡았다.", note: "" },
+      { id: 114, term: "연꽃", phonetic: "lotus", pos: "한영(명사)", meaning: "lotus (Indian/sacred lotus)", category: "한영", example: "Pink lotus flowers bloom across the pond every summer.", blankTarget: "lotus", exampleKo: "매년 여름 연못 전역에 분홍빛 연꽃이 핀다.", note: "" },
+      { id: 115, term: "menial", phonetic: "/ˈmiːniəl/", pos: "형용사/명사", meaning: "하찮은, 천한; 천한 일을 하는 사람", category: "일반·어휘", example: "She spent her first summer doing menial tasks like cleaning the floor.", blankTarget: "menial", exampleKo: "그녀는 첫 여름을 바닥 청소 같은 하찮은 일을 하며 보냈다.", note: "" },
+      { id: 116, term: "cuddle", phonetic: "/ˈkʌdl/", pos: "동사/명사", meaning: "(애정 표시로) 껴안다; 포옹", category: "일상·가족", example: "The little boy cuddled the teddy bear close.", blankTarget: "cuddled", exampleKo: "그 어린 남자 아이는 곰 인형을 꼭 껴안았다.", note: "" },
+      { id: 117, term: "quotation", phonetic: "/kwoʊˈteɪʃn/", pos: "명사", meaning: "인용구[문]; 견적; 시세", category: "비즈니스·금융", example: "You need to get a written quotation before they start work.", blankTarget: "quotation", exampleKo: "일을 시작하기 전에 서면 견적서를 받아 볼 필요가 있다.", note: "" },
+      { id: 118, term: "redeem", phonetic: "/rɪˈdiːm/", pos: "동사", meaning: "보완[상쇄]하다; 만회하다; 상환하다; 교환하다", category: "비즈니스·금융", example: "This voucher can be redeemed at any of our branches.", blankTarget: "redeemed", exampleKo: "이 상품권은 저희 지점 어디에서나 상품과 교환할 수 있습니다.", note: "" }
+    ];
+
+    const CATEGORIES = ['전체', '비즈니스·금융', '법률·정치', '의학·건강', '일상·가족', '일반·어휘', '숙어·표현', '한영'];
+    const STORAGE_KEY = 'vocab_studio_v1';
+
+    // ============================================================
+    // 2. STATE & PERSISTENCE (localStorage)
+    // ============================================================
+    function getTodayStr() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function getYesterdayStr() {
+      const d = new Date();
+      d.setDate(d.getDate() - 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function defaultState() {
+      return {
+        customWords: [],
+        editedBuiltins: {}, // id -> word override
+        deletedIds: [],
+        srs: {}, // wordId -> {reps, interval, ease, due, wrongCount, lastResult, starred}
+        stats: {
+          streak: 0,
+          lastStudyDate: '',
+          todayDate: getTodayStr(),
+          todayAnswered: 0,
+          todayCorrect: 0
+        },
+        prefs: {
+          theme: 'system', // system | light | dark
+          speechRate: 1,
+          homeCategory: '전체',
+          homeCount: '10',
+          homeScope: 'due',
+          kr2enSubmode: 'choice' // choice | typing
+        }
+      };
+    }
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        const base = defaultState();
+        return {
+          ...base,
+          ...parsed,
+          stats: { ...base.stats, ...(parsed.stats || {}) },
+          prefs: { ...base.prefs, ...(parsed.prefs || {}) },
+          srs: parsed.srs || {},
+          customWords: Array.isArray(parsed.customWords) ? parsed.customWords : [],
+          editedBuiltins: parsed.editedBuiltins || {},
+          deletedIds: Array.isArray(parsed.deletedIds) ? parsed.deletedIds : []
+        };
+      } catch (e) {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('저장 공간이 부족해 기록하지 못했습니다.');
+      }
+    }
+
+    function ensureTodayStats() {
+      const today = getTodayStr();
+      if (state.stats.todayDate !== today) {
+        state.stats.todayDate = today;
+        state.stats.todayAnswered = 0;
+        state.stats.todayCorrect = 0;
+        saveState();
+      }
+    }
+
+    function getAllWords() {
+      const deletedSet = new Set(state.deletedIds);
+      const builtins = BUILTIN_WORDS
+        .filter(w => !deletedSet.has(w.id))
+        .map(w => state.editedBuiltins[w.id] ? { ...w, ...state.editedBuiltins[w.id] } : w);
+      return [...builtins, ...state.customWords];
+    }
+
+    function getWordSrs(id) {
+      return state.srs[id] || {
+        reps: 0,
+        interval: 0,
+        ease: 2.5,
+        due: 0,
+        wrongCount: 0,
+        lastResult: null,
+        starred: false
+      };
+    }
+
+    function updateWordSrs(id, rating) {
+      // rating: 'again' | 'hard' | 'good'
+      const cur = { ...getWordSrs(id) };
+      const now = Date.now();
+      const DAY = 86400000;
+
+      if (rating === 'again') {
+        cur.reps = 0;
+        cur.interval = 0;
+        cur.ease = Math.max(1.3, +(cur.ease - 0.2).toFixed(2));
+        cur.due = now + 10 * 60 * 1000; // 10분 뒤 오늘 재복습
+        cur.wrongCount = (cur.wrongCount || 0) + 1;
+        cur.lastResult = 'wrong';
+      } else if (rating === 'hard') {
+        cur.reps = Math.max(1, cur.reps);
+        cur.interval = 1;
+        cur.ease = Math.max(1.3, +(cur.ease - 0.1).toFixed(2));
+        cur.due = now + DAY;
+        cur.lastResult = 'hard';
+      } else {
+        // good
+        cur.reps += 1;
+        if (cur.reps === 1) cur.interval = 1;
+        else if (cur.reps === 2) cur.interval = 3;
+        else cur.interval = Math.max(4, Math.round(cur.interval * cur.ease));
+        cur.ease = Math.min(3.0, +(cur.ease + 0.05).toFixed(2));
+        cur.due = now + cur.interval * DAY;
+        cur.lastResult = 'correct';
+      }
+      state.srs[id] = cur;
+      saveState();
+    }
+
+    function recordStudyActivity(isCorrect) {
+      ensureTodayStats();
+      const today = getTodayStr();
+      const yesterday = getYesterdayStr();
+      if (state.stats.lastStudyDate === yesterday) {
+        state.stats.streak += 1;
+      } else if (state.stats.lastStudyDate !== today) {
+        state.stats.streak = 1;
+      }
+      state.stats.lastStudyDate = today;
+      state.stats.todayAnswered += 1;
+      if (isCorrect) state.stats.todayCorrect += 1;
+      saveState();
+    }
+
+    function isDueWord(w) {
+      const s = getWordSrs(w.id);
+      return s.reps === 0 || s.due <= Date.now();
+    }
+
+    function isMasteredWord(w) {
+      const s = getWordSrs(w.id);
+      return s.reps >= 2 && s.interval >= 3;
+    }
+
+    // ============================================================
+    // 3. UTILITIES (TTS, Escape, Toast, Dialog, Theme)
+    // ============================================================
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function speakText(text) {
+      if (!('speechSynthesis' in window)) {
+        showToast('이 브라우저에서는 음성 합성을 지원하지 않습니다.');
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'en-US';
+        utter.rate = state.prefs.speechRate || 1;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        showToast('음성을 재생할 수 없습니다.');
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.opacity = '1';
+      el.style.transform = 'translate(-50%, -4px)';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translate(-50%, 6px)';
+      }, 2200);
+    }
+
+    let dialogResolve = null;
+    function openConfirmDialog(title, message, confirmText = '확인', isDanger = true) {
+      return new Promise(resolve => {
+        dialogResolve = resolve;
+        document.getElementById('dialogTitle').textContent = title;
+        document.getElementById('dialogMessage').textContent = message;
+        const cBtn = document.getElementById('dialogConfirmBtn');
+        cBtn.textContent = confirmText;
+        cBtn.className = isDanger
+          ? 'flex-1 min-h-[44px] rounded-xl bg-rose-600 text-white font-semibold text-sm tap-scale'
+          : 'flex-1 min-h-[44px] rounded-xl bg-brand-600 text-white font-semibold text-sm tap-scale';
+        document.getElementById('customDialog').classList.remove('hidden');
+      });
+    }
+
+    document.getElementById('dialogCancelBtn').addEventListener('click', () => {
+      document.getElementById('customDialog').classList.add('hidden');
+      if (dialogResolve) { dialogResolve(false); dialogResolve = null; }
+    });
+    document.getElementById('dialogConfirmBtn').addEventListener('click', () => {
+      document.getElementById('customDialog').classList.add('hidden');
+      if (dialogResolve) { dialogResolve(true); dialogResolve = null; }
+    });
+
+    function applyTheme() {
+      const pref = state.prefs.theme || 'system';
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const useDark = pref === 'dark' || (pref === 'system' && prefersDark);
+      document.documentElement.classList.toggle('dark', useDark);
+      document.getElementById('metaThemeColor').setAttribute('content', useDark ? '#020617' : '#4f46e5');
+      document.getElementById('headerThemeIcon').textContent = useDark ? '☀️' : '🌙';
+
+      document.querySelectorAll('.theme-opt-btn').forEach(btn => {
+        const active = btn.dataset.themeVal === pref;
+        btn.className = active
+          ? 'theme-opt-btn min-h-[36px] px-2.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-brand-600 dark:text-indigo-300 shadow-sm transition'
+          : 'theme-opt-btn min-h-[36px] px-2.5 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 transition';
+      });
+    }
+
+    function applySpeechRateUI() {
+      const rate = Number(state.prefs.speechRate || 1);
+      document.getElementById('headerRateLabel').textContent = rate === 0.85 ? '0.85x' : '1.0x';
+      document.querySelectorAll('.rate-opt-btn').forEach(btn => {
+        const active = Number(btn.dataset.rateVal) === rate;
+        btn.className = active
+          ? 'rate-opt-btn min-h-[36px] px-3 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-brand-600 dark:text-indigo-300 shadow-sm transition'
+          : 'rate-opt-btn min-h-[36px] px-3 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 transition';
+      });
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function makeBlankSentence(word) {
+      const example = word.example || '';
+      const target = word.blankTarget || word.term;
+      if (!example) return '_____';
+      const escaped = target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(escaped, 'i');
+      if (regex.test(example)) {
+        return example.replace(regex, '_____');
+      }
+      return example;
+    }
+
+    // ============================================================
+    // 4. NAVIGATION
+    // ============================================================
+    let currentTab = 'home';
+
+    function switchTab(tab) {
+      currentTab = tab;
+      ['home', 'quiz', 'words', 'settings'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? 'nav-tab-btn min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl text-brand-600 dark:text-indigo-400 tap-scale'
+          : 'nav-tab-btn min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl text-slate-500 dark:text-slate-400 tap-scale';
+        btn.querySelector('span:last-child').className = active ? 'text-[11px] font-bold' : 'text-[11px] font-semibold';
+      });
+
+      if (tab === 'home') renderHome();
+      if (tab === 'words') renderWordList();
+      if (tab === 'settings') {
+        applyTheme();
+        applySpeechRateUI();
+      }
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('quickThemeBtn').addEventListener('click', () => {
+      const isDark = document.documentElement.classList.contains('dark');
+      state.prefs.theme = isDark ? 'light' : 'dark';
+      saveState();
+      applyTheme();
+    });
+
+    document.getElementById('quickSpeechRateBtn').addEventListener('click', () => {
+      state.prefs.speechRate = state.prefs.speechRate === 0.85 ? 1 : 0.85;
+      saveState();
+      applySpeechRateUI();
+      showToast(`발음 속도: ${state.prefs.speechRate === 0.85 ? '0.85x (천천히)' : '1.0x (보통)'}`);
+    });
+
+    // ============================================================
+    // 5. HOME TAB RENDERING
+    // ============================================================
+    function getFilteredPool() {
+      const all = getAllWords();
+      const cat = state.prefs.homeCategory || '전체';
+      let pool = cat === '전체' ? all : all.filter(w => w.category === cat);
+      const scope = state.prefs.homeScope || 'due';
+
+      if (scope === 'wrong') {
+        pool = pool.filter(w => getWordSrs(w.id).wrongCount > 0);
+      } else if (scope === 'starred') {
+        pool = pool.filter(w => getWordSrs(w.id).starred);
+      }
+      return pool;
+    }
+
+    function renderHome() {
+      ensureTodayStats();
+      const all = getAllWords();
+      const dueCount = all.filter(isDueWord).length;
+      const masteredCount = all.filter(isMasteredWord).length;
+      const wrongCount = all.filter(w => getWordSrs(w.id).wrongCount > 0).length;
+      const pct = all.length ? Math.round((masteredCount / all.length) * 100) : 0;
+      const acc = state.stats.todayAnswered > 0
+        ? Math.round((state.stats.todayCorrect / state.stats.todayAnswered) * 100)
+        : 0;
+
+      document.getElementById('headerSubtitle').textContent = `${all.length}개 단어 수록 · SRS 복습`;
+      document.getElementById('statDueCount').textContent = dueCount;
+      document.getElementById('statStreak').textContent = state.stats.streak || 0;
+      document.getElementById('statTodayCount').textContent = state.stats.todayAnswered || 0;
+      document.getElementById('statTodayAcc').textContent = acc;
+      document.getElementById('statWrongCount').textContent = wrongCount;
+      document.getElementById('statMasterLabel').textContent = `${masteredCount} / ${all.length} (${pct}%)`;
+      document.getElementById('statMasterBar').style.width = `${pct}%`;
+
+      // Category chips
+      const chipWrap = document.getElementById('homeCategoryChips');
+      chipWrap.innerHTML = CATEGORIES.map(cat => {
+        const active = (state.prefs.homeCategory || '전체') === cat;
+        return `<button type="button" data-home-cat="${escapeHtml(cat)}" class="home-cat-btn shrink-0 min-h-[36px] px-3 rounded-full text-xs font-semibold transition ${
+          active
+            ? 'bg-brand-600 text-white shadow-sm'
+            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+        }">${escapeHtml(cat)}</button>`;
+      }).join('');
+
+      chipWrap.querySelectorAll('.home-cat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.prefs.homeCategory = btn.dataset.homeCat;
+          saveState();
+          renderHome();
+        });
+      });
+
+      // Count buttons
+      document.querySelectorAll('.home-count-btn').forEach(btn => {
+        const active = String(state.prefs.homeCount) === btn.dataset.count;
+        btn.className = active
+          ? 'home-count-btn min-h-[36px] rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-brand-600 dark:text-indigo-300 shadow-sm transition'
+          : 'home-count-btn min-h-[36px] rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 transition';
+      });
+
+      // Scope select
+      document.getElementById('homeScopeSelect').value = state.prefs.homeScope || 'due';
+
+      // Pool hint
+      const pool = getFilteredPool();
+      document.getElementById('filteredPoolHint').textContent = `선택 대상: ${pool.length}개`;
+    }
+
+    document.querySelectorAll('.home-count-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.prefs.homeCount = btn.dataset.count;
+        saveState();
+        renderHome();
+      });
+    });
+
+    document.getElementById('homeScopeSelect').addEventListener('change', (e) => {
+      state.prefs.homeScope = e.target.value;
+      saveState();
+      renderHome();
+    });
+
+    // ============================================================
+    // 6. QUIZ ENGINE (Cloze, Meaning, Flashcard, KR->EN)
+    // ============================================================
+    const quiz = {
+      mode: 'cloze', // cloze | meaning | flashcard | kr2en
+      queue: [],
+      index: 0,
+      answered: false,
+      correctCount: 0,
+      wrongItems: [],
+      currentOptions: [],
+      requeueIds: new Set()
+    };
+
+    const MODE_LABELS = {
+      cloze: '예문 빈칸 퀴즈',
+      meaning: '뜻 고르기',
+      flashcard: '플래시카드',
+      kr2en: '한영 떠올리기'
+    };
+
+    function buildQuizQueue(overrideWords = null, overrideCount = null) {
+      let pool = overrideWords ? [...overrideWords] : getFilteredPool();
+      if (pool.length === 0) return [];
+
+      if (!overrideWords && state.prefs.homeScope === 'due') {
+        const due = shuffle(pool.filter(isDueWord));
+        const notDue = shuffle(pool.filter(w => !isDueWord(w)));
+        pool = [...due, ...notDue];
+      } else {
+        pool = shuffle(pool);
+      }
+
+      const rawCount = overrideCount !== null ? overrideCount : state.prefs.homeCount;
+      const limit = rawCount === 'all' ? pool.length : Math.min(pool.length, Number(rawCount) || 10);
+      return pool.slice(0, limit);
+    }
+
+    function startQuiz(mode, overrideWords = null, overrideCount = null) {
+      const queue = buildQuizQueue(overrideWords, overrideCount);
+      if (queue.length === 0) {
+        showToast('선택한 조건에 해당하는 단어가 없습니다.');
+        return;
+      }
+      quiz.mode = mode;
+      quiz.queue = queue;
+      quiz.index = 0;
+      quiz.answered = false;
+      quiz.correctCount = 0;
+      quiz.wrongItems = [];
+      quiz.requeueIds = new Set();
+
+      switchTab('quiz');
+      document.getElementById('quizIdleView').classList.add('hidden');
+      document.getElementById('quizResultView').classList.add('hidden');
+      document.getElementById('quizActiveView').classList.remove('hidden');
+
+      renderCurrentQuestion();
+    }
+
+    document.getElementById('btnStartDailyReview').addEventListener('click', () => {
+      const all = getAllWords();
+      const due = shuffle(all.filter(isDueWord));
+      const rest = shuffle(all.filter(w => !isDueWord(w)));
+      const combined = [...due, ...rest].slice(0, 10);
+      startQuiz('cloze', combined, 10);
+    });
+
+    document.querySelectorAll('.mode-launch-btn').forEach(btn => {
+      btn.addEventListener('click', () => startQuiz(btn.dataset.mode));
+    });
+
+    document.getElementById('btnQuitQuiz').addEventListener('click', () => {
+      document.getElementById('quizActiveView').classList.add('hidden');
+      document.getElementById('quizResultView').classList.add('hidden');
+      document.getElementById('quizIdleView').classList.remove('hidden');
+      switchTab('home');
+    });
+
+    document.getElementById('quizStarBtn').addEventListener('click', () => {
+      const w = quiz.queue[quiz.index];
+      if (!w) return;
+      const s = { ...getWordSrs(w.id) };
+      s.starred = !s.starred;
+      state.srs[w.id] = s;
+      saveState();
+      document.getElementById('quizStarBtn').textContent = s.starred ? '⭐' : '☆';
+      showToast(s.starred ? '별표에 추가했습니다.' : '별표를 해제했습니다.');
+    });
+
+    function getDistractors(targetWord, count = 3) {
+      const all = getAllWords().filter(w => w.id !== targetWord.id);
+      const sameCat = shuffle(all.filter(w => w.category === targetWord.category));
+      const otherCat = shuffle(all.filter(w => w.category !== targetWord.category));
+      return [...sameCat, ...otherCat].slice(0, count);
+    }
+
+    function updateSubmodeButtons() {
+      const isChoice = state.prefs.kr2enSubmode === 'choice';
+      document.getElementById('submodeChoiceBtn').className = isChoice
+        ? 'min-h-[36px] px-4 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-brand-600 dark:text-indigo-300 shadow-sm transition'
+        : 'min-h-[36px] px-4 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 transition';
+      document.getElementById('submodeTypingBtn').className = !isChoice
+        ? 'min-h-[36px] px-4 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-brand-600 dark:text-indigo-300 shadow-sm transition'
+        : 'min-h-[36px] px-4 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 transition';
+    }
+
+    document.getElementById('submodeChoiceBtn').addEventListener('click', () => {
+      state.prefs.kr2enSubmode = 'choice';
+      saveState();
+      renderCurrentQuestion();
+    });
+    document.getElementById('submodeTypingBtn').addEventListener('click', () => {
+      state.prefs.kr2enSubmode = 'typing';
+      saveState();
+      renderCurrentQuestion();
+    });
+
+    function renderCurrentQuestion() {
+      const word = quiz.queue[quiz.index];
+      if (!word) {
+        showQuizResults();
+        return;
+      }
+      quiz.answered = false;
+
+      const srs = getWordSrs(word.id);
+      document.getElementById('quizModeBadge').textContent = MODE_LABELS[quiz.mode];
+      document.getElementById('quizProgressText').textContent = `${quiz.index + 1} / ${quiz.queue.length}`;
+      document.getElementById('quizProgressBar').style.width = `${Math.round(((quiz.index + 1) / quiz.queue.length) * 100)}%`;
+      document.getElementById('quizStarBtn').textContent = srs.starred ? '⭐' : '☆';
+
+      const qCard = document.getElementById('quizQuestionCard');
+      const optWrap = document.getElementById('quizOptionsWrap');
+      const fbWrap = document.getElementById('quizFeedbackWrap');
+      const nextBtn = document.getElementById('btnNextQuestion');
+      const fcWrap = document.getElementById('quizFlashcardWrap');
+      const subWrap = document.getElementById('kr2enSubmodeWrap');
+
+      fbWrap.classList.add('hidden');
+      fbWrap.innerHTML = '';
+      nextBtn.classList.add('hidden');
+      optWrap.innerHTML = '';
+
+      if (quiz.mode === 'flashcard') {
+        qCard.classList.add('hidden');
+        optWrap.classList.add('hidden');
+        subWrap.classList.add('hidden');
+        fcWrap.classList.remove('hidden');
+
+        const isKr = word.category === '한영';
+        document.getElementById('flashcardInner').classList.remove('is-flipped');
+        document.getElementById('fcFrontBadge').textContent = word.category;
+        document.getElementById('fcFrontTerm').textContent = word.term;
+        document.getElementById('fcFrontPhonetic').textContent = isKr ? '한국어 → 영어 떠올리기' : (word.phonetic || '');
+        document.getElementById('fcFrontPos').textContent = word.pos || '';
+        document.getElementById('fcFrontSpeakBtn').classList.toggle('hidden', isKr);
+
+        document.getElementById('fcBackTerm').textContent = word.term;
+        document.getElementById('fcBackMeaning').textContent = word.meaning;
+        document.getElementById('fcBackExample').textContent = word.example || '';
+        document.getElementById('fcBackExampleKo').textContent = word.exampleKo || '';
+        const noteEl = document.getElementById('fcBackNote');
+        if (word.note) {
+          noteEl.textContent = `💡 ${word.note}`;
+          noteEl.classList.remove('hidden');
+        } else {
+          noteEl.classList.add('hidden');
+        }
+
+        const nextInterval = srs.reps === 0 ? 1 : (srs.reps === 1 ? 3 : Math.max(4, Math.round(srs.interval * srs.ease)));
+        document.getElementById('fcGoodIntervalHint').textContent = `+${nextInterval}일 뒤`;
+        return;
+      }
+
+      // Non-flashcard modes
+      fcWrap.classList.add('hidden');
+      qCard.classList.remove('hidden');
+      optWrap.classList.remove('hidden');
+      subWrap.classList.toggle('hidden', quiz.mode !== 'kr2en');
+      if (quiz.mode === 'kr2en') updateSubmodeButtons();
+
+      const distractors = getDistractors(word, 3);
+      quiz.currentOptions = shuffle([word, ...distractors]);
+
+      if (quiz.mode === 'cloze') {
+        const blanked = makeBlankSentence(word);
+        const answerLabel = word.blankTarget || word.term;
+        qCard.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">${escapeHtml(word.category)}</span>
+            <button type="button" id="qSpeakBtn" class="min-h-[38px] px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold tap-scale">🔊 문장 듣기</button>
+          </div>
+          <p class="text-xs font-medium text-slate-500 dark:text-slate-400">문맥상 빈칸에 가장 알맞은 단어를 고르세요.</p>
+          <p class="text-lg font-bold leading-relaxed tracking-tight">${escapeHtml(blanked).replace(/_____/g, '<span class="inline-block px-3 py-0.5 mx-0.5 rounded-lg bg-brand-100 dark:bg-indigo-950 text-brand-700 dark:text-indigo-300 border-b-2 border-brand-600 font-extrabold">_____</span>')}</p>
+        `;
+        document.getElementById('qSpeakBtn').addEventListener('click', () => speakText(word.example || word.term));
+
+        optWrap.innerHTML = quiz.currentOptions.map((opt, idx) => `
+          <button type="button" data-opt-id="${opt.id}" class="quiz-opt-btn w-full min-h-[54px] px-4 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-left font-semibold text-sm flex items-center gap-3 shadow-xs tap-scale transition">
+            <span class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+            <span class="flex-1">${escapeHtml(opt.blankTarget || opt.term)}</span>
+          </button>
+        `).join('');
+
+        optWrap.querySelectorAll('.quiz-opt-btn').forEach(btn => {
+          btn.addEventListener('click', () => handleChoiceAnswer(Number(btn.dataset.optId), word, answerLabel));
+        });
+      } else if (quiz.mode === 'meaning') {
+        const isKr = word.category === '한영';
+        qCard.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">${escapeHtml(word.category)}</span>
+            ${!isKr ? `<button type="button" id="qSpeakBtn" class="min-h-[38px] px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold tap-scale">🔊 발음 듣기</button>` : ''}
+          </div>
+          <div class="text-center py-4">
+            <p class="text-3xl font-extrabold tracking-tight">${escapeHtml(word.term)}</p>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-2">${isKr ? '알맞은 영어 표현을 고르세요' : escapeHtml(word.phonetic || '')}</p>
+            <p class="text-xs font-semibold text-brand-600 dark:text-indigo-400 mt-1">${escapeHtml(word.pos || '')}</p>
+          </div>
+        `;
+        const sp = document.getElementById('qSpeakBtn');
+        if (sp) sp.addEventListener('click', () => speakText(word.term));
+
+        optWrap.innerHTML = quiz.currentOptions.map((opt, idx) => {
+          const text = isKr ? (opt.blankTarget || opt.term) : opt.meaning;
+          return `
+            <button type="button" data-opt-id="${opt.id}" class="quiz-opt-btn w-full min-h-[56px] px-4 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-left font-medium text-sm flex items-center gap-3 shadow-xs tap-scale transition">
+              <span class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+              <span class="flex-1 leading-snug">${escapeHtml(text)}</span>
+            </button>
+          `;
+        }).join('');
+
+        optWrap.querySelectorAll('.quiz-opt-btn').forEach(btn => {
+          btn.addEventListener('click', () => handleChoiceAnswer(Number(btn.dataset.optId), word, isKr ? (word.blankTarget || word.term) : word.meaning));
+        });
+      } else if (quiz.mode === 'kr2en') {
+        const promptText = word.category === '한영' ? word.term : word.meaning;
+        const targetAnswer = word.category === '한영' ? (word.blankTarget || word.term) : word.term;
+        qCard.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300">${escapeHtml(word.category)}</span>
+            <span class="text-xs font-semibold text-slate-400">${escapeHtml(word.pos || '')}</span>
+          </div>
+          <div class="text-center py-4 space-y-2">
+            <p class="text-xs text-slate-500 dark:text-slate-400">다음 뜻에 해당하는 영어 단어/표현은?</p>
+            <p class="text-xl font-extrabold leading-snug">${escapeHtml(promptText)}</p>
+          </div>
+        `;
+
+        if (state.prefs.kr2enSubmode === 'choice') {
+          optWrap.innerHTML = quiz.currentOptions.map((opt, idx) => {
+            const label = opt.category === '한영' ? (opt.blankTarget || opt.term) : opt.term;
+            return `
+              <button type="button" data-opt-id="${opt.id}" class="quiz-opt-btn w-full min-h-[54px] px-4 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-left font-bold text-sm flex items-center gap-3 shadow-xs tap-scale transition">
+                <span class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+                <span class="flex-1">${escapeHtml(label)}</span>
+              </button>
+            `;
+          }).join('');
+
+          optWrap.querySelectorAll('.quiz-opt-btn').forEach(btn => {
+            btn.addEventListener('click', () => handleChoiceAnswer(Number(btn.dataset.optId), word, targetAnswer));
+          });
+        } else {
+          const hint = targetAnswer.replace(/[A-Za-z]/g, (c, i) => (i === 0 ? c : '_')).slice(0, 12);
+          optWrap.innerHTML = `
+            <form id="typingAnswerForm" class="space-y-2.5">
+              <input id="typingAnswerInput" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="영어 스펠링을 입력하세요 (첫 글자: ${escapeHtml(targetAnswer[0] || '')})" class="w-full h-[54px] px-4 rounded-2xl bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 text-base font-bold focus:border-brand-600 outline-none">
+              <div class="flex gap-2">
+                <button type="button" id="typingHintBtn" class="min-h-[48px] px-4 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold tap-scale">💡 힌트</button>
+                <button type="submit" class="flex-1 min-h-[48px] rounded-2xl bg-brand-600 text-white font-bold text-sm tap-scale">정답 확인</button>
+              </div>
+              <p id="typingHintText" class="hidden text-center text-xs font-mono tracking-widest text-slate-500 dark:text-slate-400">힌트: ${escapeHtml(hint)} (${targetAnswer.length}자)</p>
+            </form>
+          `;
+          document.getElementById('typingHintBtn').addEventListener('click', () => {
+            document.getElementById('typingHintText').classList.remove('hidden');
+          });
+          document.getElementById('typingAnswerForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (quiz.answered) return;
+            const userVal = document.getElementById('typingAnswerInput').value.trim().toLowerCase();
+            const validTargets = [
+              word.term.toLowerCase(),
+              (word.blankTarget || '').toLowerCase()
+            ].filter(Boolean);
+            const isCorrect = validTargets.includes(userVal);
+            finalizeAnswer(isCorrect, word);
+            const inp = document.getElementById('typingAnswerInput');
+            inp.disabled = true;
+            inp.classList.add(isCorrect ? 'border-emerald-500' : 'border-rose-500');
+          });
+          setTimeout(() => document.getElementById('typingAnswerInput')?.focus(), 80);
+        }
+      }
+    }
+
+    function handleChoiceAnswer(selectedId, targetWord) {
+      if (quiz.answered) return;
+      const isCorrect = selectedId === targetWord.id;
+
+      document.querySelectorAll('.quiz-opt-btn').forEach(btn => {
+        btn.disabled = true;
+        const oid = Number(btn.dataset.optId);
+        if (oid === targetWord.id) {
+          btn.classList.remove('bg-white', 'dark:bg-slate-900', 'border-slate-200', 'dark:border-slate-800');
+          btn.classList.add('bg-emerald-50', 'dark:bg-emerald-950/60', 'border-emerald-500', 'text-emerald-800', 'dark:text-emerald-200');
+        } else if (oid === selectedId && !isCorrect) {
+          btn.classList.remove('bg-white', 'dark:bg-slate-900', 'border-slate-200', 'dark:border-slate-800');
+          btn.classList.add('bg-rose-50', 'dark:bg-rose-950/60', 'border-rose-500', 'text-rose-800', 'dark:text-rose-200');
+        } else {
+          btn.classList.add('opacity-55');
+        }
+      });
+
+      finalizeAnswer(isCorrect, targetWord);
+    }
+
+    function finalizeAnswer(isCorrect, word) {
+      quiz.answered = true;
+      recordStudyActivity(isCorrect);
+      updateWordSrs(word.id, isCorrect ? 'good' : 'again');
+
+      if (isCorrect) {
+        quiz.correctCount += 1;
+      } else {
+        quiz.wrongItems.push(word);
+      }
+
+      const fbWrap = document.getElementById('quizFeedbackWrap');
+      fbWrap.className = isCorrect
+        ? 'rounded-2xl p-4 border space-y-2.5 animate-slide-up bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900'
+        : 'rounded-2xl p-4 border space-y-2.5 animate-slide-up bg-rose-50/70 dark:bg-rose-950/30 border-rose-200 dark:border-rose-900';
+
+      const distractorNotes = quiz.mode !== 'meaning' || word.category === '한영'
+        ? quiz.currentOptions
+            .filter(o => o.id !== word.id)
+            .map(o => `<li class="text-xs text-slate-600 dark:text-slate-300"><strong class="text-slate-800 dark:text-slate-100">${escapeHtml(o.term)}</strong>: ${escapeHtml(o.meaning)}</li>`)
+            .join('')
+        : quiz.currentOptions
+            .filter(o => o.id !== word.id)
+            .map(o => `<li class="text-xs text-slate-600 dark:text-slate-300"><strong class="text-slate-800 dark:text-slate-100">${escapeHtml(o.term)}</strong>: ${escapeHtml(o.meaning)}</li>`)
+            .join('');
+
+      fbWrap.innerHTML = `
+        <div class="flex items-center justify-between">
+          <p class="text-sm font-extrabold ${isCorrect ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}">
+            ${isCorrect ? '✅ 정답입니다!' : '❌ 오답입니다'}
+          </p>
+          <button type="button" id="fbSpeakWordBtn" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 tap-scale">🔊 듣기</button>
+        </div>
+        <div class="space-y-1">
+          <p class="text-base font-extrabold">${escapeHtml(word.term)} <span class="text-xs font-normal text-slate-500 dark:text-slate-400">${escapeHtml(word.phonetic || '')}</span></p>
+          <p class="text-sm font-semibold text-slate-800 dark:text-slate-100"><span class="text-xs text-brand-600 dark:text-indigo-400 font-bold mr-1">[${escapeHtml(word.pos || '')}]</span>${escapeHtml(word.meaning)}</p>
+        </div>
+        <div class="rounded-xl bg-white/80 dark:bg-slate-900/70 p-3 space-y-1 border border-slate-200/60 dark:border-slate-800">
+          <p class="text-xs font-medium leading-relaxed">${escapeHtml(word.example || '')}</p>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">${escapeHtml(word.exampleKo || '')}</p>
+        </div>
+        ${word.note ? `<p class="text-[11px] text-amber-700 dark:text-amber-300">💡 ${escapeHtml(word.note)}</p>` : ''}
+        ${quiz.mode !== 'kr2en' || state.prefs.kr2enSubmode === 'choice' ? `
+          <div class="pt-1.5 border-t border-slate-200/60 dark:border-slate-700/60">
+            <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">함께 보기 (오답 해설)</p>
+            <ul class="space-y-1">${distractorNotes}</ul>
+          </div>
+        ` : ''}
+      `;
+
+      document.getElementById('fbSpeakWordBtn').addEventListener('click', () => {
+        speakText(word.category === '한영' ? (word.blankTarget || word.example) : word.term);
+      });
+
+      const nextBtn = document.getElementById('btnNextQuestion');
+      nextBtn.textContent = quiz.index + 1 >= quiz.queue.length ? '결과 보기 🎉' : '다음 문제 →';
+      nextBtn.classList.remove('hidden');
+    }
+
+    document.getElementById('btnNextQuestion').addEventListener('click', () => {
+      quiz.index += 1;
+      renderCurrentQuestion();
+    });
+
+    // Flashcard interactions
+    document.getElementById('flashcardTapArea').addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      document.getElementById('flashcardInner').classList.toggle('is-flipped');
+    });
+
+    document.getElementById('fcFrontSpeakBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      const w = quiz.queue[quiz.index];
+      if (w) speakText(w.term);
+    });
+
+    document.getElementById('fcBackSpeakExampleBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      const w = quiz.queue[quiz.index];
+      if (w) speakText(w.example || w.term);
+    });
+
+    document.querySelectorAll('.fc-srs-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const w = quiz.queue[quiz.index];
+        if (!w) return;
+        const rating = btn.dataset.srs;
+        updateWordSrs(w.id, rating);
+        recordStudyActivity(rating !== 'again');
+
+        if (rating === 'again') {
+          quiz.wrongItems.push(w);
+          if (!quiz.requeueIds.has(w.id)) {
+            quiz.requeueIds.add(w.id);
+            quiz.queue.push(w);
+            showToast('이 카드를 세션 끝에 다시 복습합니다.');
+          }
+        } else {
+          quiz.correctCount += 1;
+        }
+        quiz.index += 1;
+        renderCurrentQuestion();
+      });
+    });
+
+    function showQuizResults() {
+      document.getElementById('quizActiveView').classList.add('hidden');
+      document.getElementById('quizResultView').classList.remove('hidden');
+
+      const total = quiz.queue.length;
+      const correct = quiz.correctCount;
+      const wrongCount = quiz.wrongItems.length;
+      const pct = total ? Math.round((correct / total) * 100) : 0;
+
+      document.getElementById('resEmoji').textContent = pct >= 90 ? '🏆' : (pct >= 70 ? '🎉' : '💪');
+      document.getElementById('resSubtitle').textContent = `${MODE_LABELS[quiz.mode]} · 정답률 ${pct}%`;
+      document.getElementById('resTotal').textContent = total;
+      document.getElementById('resCorrect').textContent = correct;
+      document.getElementById('resWrong').textContent = wrongCount;
+
+      const uniqueWrong = [];
+      const seen = new Set();
+      for (const item of quiz.wrongItems) {
+        if (!seen.has(item.id)) {
+          seen.add(item.id);
+          uniqueWrong.push(item);
+        }
+      }
+
+      const wWrap = document.getElementById('resWrongListWrap');
+      const wList = document.getElementById('resWrongList');
+      const retryBtn = document.getElementById('btnRetryWrong');
+
+      if (uniqueWrong.length > 0) {
+        wWrap.classList.remove('hidden');
+        retryBtn.classList.remove('hidden');
+        wList.innerHTML = uniqueWrong.map(w => `
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800 px-3 py-2 flex items-center justify-between gap-2">
+            <span class="text-sm font-bold">${escapeHtml(w.term)}</span>
+            <span class="text-xs text-slate-500 dark:text-slate-400 truncate">${escapeHtml(w.meaning)}</span>
+          </div>
+        `).join('');
+        retryBtn.onclick = () => startQuiz(quiz.mode, uniqueWrong, 'all');
+      } else {
+        wWrap.classList.add('hidden');
+        retryBtn.classList.add('hidden');
+      }
+    }
+
+    document.getElementById('btnRestartSame').addEventListener('click', () => startQuiz(quiz.mode));
+    document.getElementById('btnBackHome').addEventListener('click', () => switchTab('home'));
+
+    // ============================================================
+    // 7. WORD LIST TAB (Search, Filters, Detail Sheet, Add/Edit)
+    // ============================================================
+    let wordStatusFilter = '전체';
+    let wordCatFilter = '전체';
+    let activeDetailWordId = null;
+
+    const STATUS_FILTERS = ['전체', '미학습', '오답', '암기완료', '별표'];
+
+    function initWordListFilters() {
+      const catSelect = document.getElementById('wordCategorySelect');
+      catSelect.innerHTML = CATEGORIES.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      catSelect.addEventListener('change', (e) => {
+        wordCatFilter = e.target.value;
+        renderWordList();
+      });
+
+      document.getElementById('wordSearchInput').addEventListener('input', renderWordList);
+    }
+
+    function renderWordList() {
+      const statusWrap = document.getElementById('wordStatusChips');
+      statusWrap.innerHTML = STATUS_FILTERS.map(st => {
+        const active = wordStatusFilter === st;
+        return `<button type="button" data-st="${st}" class="word-st-btn shrink-0 min-h-[34px] px-3 rounded-full text-xs font-semibold transition ${
+          active
+            ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900'
+            : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
+        }">${st}</button>`;
+      }).join('');
+
+      statusWrap.querySelectorAll('.word-st-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          wordStatusFilter = btn.dataset.st;
+          renderWordList();
+        });
+      });
+
+      const q = document.getElementById('wordSearchInput').value.trim().toLowerCase();
+      let list = getAllWords();
+
+      if (wordCatFilter !== '전체') {
+        list = list.filter(w => w.category === wordCatFilter);
+      }
+
+      if (wordStatusFilter === '미학습') list = list.filter(w => getWordSrs(w.id).reps === 0);
+      else if (wordStatusFilter === '오답') list = list.filter(w => getWordSrs(w.id).wrongCount > 0);
+      else if (wordStatusFilter === '암기완료') list = list.filter(isMasteredWord);
+      else if (wordStatusFilter === '별표') list = list.filter(w => getWordSrs(w.id).starred);
+
+      if (q) {
+        list = list.filter(w =>
+          w.term.toLowerCase().includes(q) ||
+          w.meaning.toLowerCase().includes(q) ||
+          (w.example || '').toLowerCase().includes(q) ||
+          (w.exampleKo || '').toLowerCase().includes(q)
+        );
+      }
+
+      document.getElementById('wordListCountLabel').textContent = `${list.length}개 단어`;
+      const container = document.getElementById('wordListContainer');
+
+      if (list.length === 0) {
+        container.innerHTML = `<div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 text-center text-sm text-slate-500">조건에 맞는 단어가 없습니다.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(w => {
+        const s = getWordSrs(w.id);
+        let badge = '';
+        if (isMasteredWord(w)) {
+          badge = '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">외움</span>';
+        } else if (s.wrongCount > 0) {
+          badge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300">오답 ${s.wrongCount}</span>`;
+        } else if (s.reps > 0) {
+          badge = '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300">학습중</span>';
+        }
+
+        return `
+          <div data-word-id="${w.id}" class="word-row-card rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5 flex items-center justify-between gap-3 cursor-pointer tap-scale shadow-xs">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <p class="text-base font-bold leading-tight">${escapeHtml(w.term)}</p>
+                <span class="text-[10px] font-semibold text-slate-400">${escapeHtml(w.pos || '')}</span>
+                ${badge}
+              </div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 truncate mt-1">${escapeHtml(w.meaning)}</p>
+            </div>
+            <button type="button" data-star-id="${w.id}" class="word-star-toggle w-10 h-10 rounded-xl bg-slate-50 dark:bg-slate-800 text-lg flex items-center justify-center shrink-0" title="별표">
+              ${s.starred ? '⭐' : '☆'}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.word-star-toggle').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const id = Number(btn.dataset.starId);
+          const s = { ...getWordSrs(id) };
+          s.starred = !s.starred;
+          state.srs[id] = s;
+          saveState();
+          renderWordList();
+        });
+      });
+
+      container.querySelectorAll('.word-row-card').forEach(card => {
+        card.addEventListener('click', () => openWordDetail(Number(card.dataset.wordId)));
+      });
+    }
+
+    function openWordDetail(id) {
+      const w = getAllWords().find(item => item.id === id);
+      if (!w) return;
+      activeDetailWordId = id;
+      const s = getWordSrs(id);
+
+      document.getElementById('detailCategoryBadge').textContent = w.category;
+      document.getElementById('detailTerm').textContent = w.term;
+      document.getElementById('detailPhonetic').textContent = w.phonetic || '';
+      document.getElementById('detailPos').textContent = w.pos || '';
+      document.getElementById('detailMeaning').textContent = w.meaning;
+      document.getElementById('detailExample').textContent = w.example || '-';
+      document.getElementById('detailExampleKo').textContent = w.exampleKo || '';
+      document.getElementById('detailStarBtn').textContent = s.starred ? '⭐' : '☆';
+      document.getElementById('detailWrongCount').textContent = s.wrongCount || 0;
+      document.getElementById('detailInterval').textContent = s.interval > 0 ? `${s.interval}일` : '미학습';
+      document.getElementById('detailReps').textContent = s.reps || 0;
+
+      const noteEl = document.getElementById('detailNote');
+      if (w.note) {
+        noteEl.textContent = `💡 ${w.note}`;
+        noteEl.classList.remove('hidden');
+      } else {
+        noteEl.classList.add('hidden');
+      }
+
+      document.getElementById('wordDetailModal').classList.remove('hidden');
+    }
+
+    document.getElementById('detailCloseBtn').addEventListener('click', () => {
+      document.getElementById('wordDetailModal').classList.add('hidden');
+    });
+    document.getElementById('wordDetailModal').addEventListener('click', (e) => {
+      if (e.target.id === 'wordDetailModal') document.getElementById('wordDetailModal').classList.add('hidden');
+    });
+    document.getElementById('detailSpeakBtn').addEventListener('click', () => {
+      const w = getAllWords().find(item => item.id === activeDetailWordId);
+      if (w) speakText(w.category === '한영' ? (w.blankTarget || w.term) : w.term);
+    });
+    document.getElementById('detailSpeakExampleBtn').addEventListener('click', () => {
+      const w = getAllWords().find(item => item.id === activeDetailWordId);
+      if (w) speakText(w.example || w.term);
+    });
+    document.getElementById('detailStarBtn').addEventListener('click', () => {
+      if (activeDetailWordId === null) return;
+      const s = { ...getWordSrs(activeDetailWordId) };
+      s.starred = !s.starred;
+      state.srs[activeDetailWordId] = s;
+      saveState();
+      document.getElementById('detailStarBtn').textContent = s.starred ? '⭐' : '☆';
+      renderWordList();
+    });
+
+    document.getElementById('detailDeleteBtn').addEventListener('click', async () => {
+      if (activeDetailWordId === null) return;
+      const ok = await openConfirmDialog('단어 삭제', '이 단어를 단어장에서 삭제할까요?', '삭제', true);
+      if (!ok) return;
+
+      const isCustom = state.customWords.some(w => w.id === activeDetailWordId);
+      if (isCustom) {
+        state.customWords = state.customWords.filter(w => w.id !== activeDetailWordId);
+      } else {
+        if (!state.deletedIds.includes(activeDetailWordId)) {
+          state.deletedIds.push(activeDetailWordId);
+        }
+      }
+      saveState();
+      document.getElementById('wordDetailModal').classList.add('hidden');
+      renderWordList();
+      renderHome();
+      showToast('단어가 삭제되었습니다.');
+    });
+
+    document.getElementById('detailEditBtn').addEventListener('click', () => {
+      const w = getAllWords().find(item => item.id === activeDetailWordId);
+      if (!w) return;
+      document.getElementById('wordDetailModal').classList.add('hidden');
+      openWordFormModal(w);
+    });
+
+    // Add / Edit Modal
+    function openWordFormModal(word = null) {
+      document.getElementById('wordFormTitle').textContent = word ? '단어 편집' : '새 단어 추가';
+      document.getElementById('formWordId').value = word ? word.id : '';
+      document.getElementById('formTerm').value = word ? word.term : '';
+      document.getElementById('formPhonetic').value = word ? (word.phonetic || '') : '';
+      document.getElementById('formPos').value = word ? (word.pos || '') : '';
+      document.getElementById('formCategory').value = word ? word.category : '일반·어휘';
+      document.getElementById('formMeaning').value = word ? word.meaning : '';
+      document.getElementById('formExample').value = word ? (word.example || '') : '';
+      document.getElementById('formBlankTarget').value = word ? (word.blankTarget || '') : '';
+      document.getElementById('formExampleKo').value = word ? (word.exampleKo || '') : '';
+      document.getElementById('wordFormModal').classList.remove('hidden');
+    }
+
+    document.getElementById('btnOpenAddModal').addEventListener('click', () => openWordFormModal(null));
+    document.getElementById('wordFormCloseBtn').addEventListener('click', () => {
+      document.getElementById('wordFormModal').classList.add('hidden');
+    });
+
+    document.getElementById('wordForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const idVal = document.getElementById('formWordId').value;
+      const term = document.getElementById('formTerm').value.trim();
+      const meaning = document.getElementById('formMeaning').value.trim();
+      if (!term || !meaning) return;
+
+      const payload = {
+        term,
+        phonetic: document.getElementById('formPhonetic').value.trim(),
+        pos: document.getElementById('formPos').value.trim(),
+        category: document.getElementById('formCategory').value,
+        meaning,
+        example: document.getElementById('formExample').value.trim(),
+        blankTarget: document.getElementById('formBlankTarget').value.trim() || term,
+        exampleKo: document.getElementById('formExampleKo').value.trim(),
+        note: ''
+      };
+
+      if (idVal) {
+        const numId = Number(idVal);
+        const cIdx = state.customWords.findIndex(w => w.id === numId);
+        if (cIdx >= 0) {
+          state.customWords[cIdx] = { ...state.customWords[cIdx], ...payload };
+        } else {
+          state.editedBuiltins[numId] = { ...(state.editedBuiltins[numId] || {}), ...payload, id: numId };
+        }
+        showToast('단어가 수정되었습니다.');
+      } else {
+        const newId = Date.now();
+        state.customWords.push({ id: newId, ...payload });
+        showToast('새 단어가 추가되었습니다.');
+      }
+
+      saveState();
+      document.getElementById('wordFormModal').classList.add('hidden');
+      renderWordList();
+      renderHome();
+    });
+
+    // ============================================================
+    // 8. SETTINGS & BACKUP (JSON, Anki CSV, Reset)
+    // ============================================================
+    document.querySelectorAll('.theme-opt-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.prefs.theme = btn.dataset.themeVal;
+        saveState();
+        applyTheme();
+      });
+    });
+
+    document.querySelectorAll('.rate-opt-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.prefs.speechRate = Number(btn.dataset.rateVal);
+        saveState();
+        applySpeechRateUI();
+      });
+    });
+
+    function downloadFile(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById('btnExportJson').addEventListener('click', () => {
+      const json = JSON.stringify(state, null, 2);
+      downloadFile(json, `vocab-backup-${getTodayStr()}.json`, 'application/json');
+      showToast('JSON 백업 파일을 다운로드했습니다.');
+    });
+
+    document.getElementById('inputImportJson').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (!parsed || typeof parsed !== 'object') throw new Error('invalid');
+          const base = defaultState();
+          state = {
+            ...base,
+            ...parsed,
+            stats: { ...base.stats, ...(parsed.stats || {}) },
+            prefs: { ...base.prefs, ...(parsed.prefs || {}) },
+            srs: parsed.srs || {},
+            customWords: Array.isArray(parsed.customWords) ? parsed.customWords : [],
+            editedBuiltins: parsed.editedBuiltins || {},
+            deletedIds: Array.isArray(parsed.deletedIds) ? parsed.deletedIds : []
+          };
+          saveState();
+          applyTheme();
+          applySpeechRateUI();
+          renderHome();
+          renderWordList();
+          showToast('백업 데이터를 성공적으로 불러왔습니다.');
+        } catch (err) {
+          showToast('올바른 JSON 백업 파일이 아닙니다.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('btnExportCsv').addEventListener('click', () => {
+      const escCsv = (val) => `"${String(val || '').replace(/"/g, '""')}"`;
+      const header = ['Front', 'Back', 'Phonetic', 'Pos', 'Category', 'Example', 'ExampleKo'].join(',');
+      const rows = getAllWords().map(w => [
+        escCsv(w.term),
+        escCsv(w.meaning),
+        escCsv(w.phonetic),
+        escCsv(w.pos),
+        escCsv(w.category),
+        escCsv(w.example),
+        escCsv(w.exampleKo)
+      ].join(','));
+      const csv = '\uFEFF' + [header, ...rows].join('\n');
+      downloadFile(csv, `vocab-anki-${getTodayStr()}.csv`, 'text/csv;charset=utf-8');
+      showToast('Anki 호환 CSV를 다운로드했습니다.');
+    });
+
+    document.getElementById('btnResetWrong').addEventListener('click', async () => {
+      const ok = await openConfirmDialog('오답 기록 초기화', '모든 단어의 오답 횟수 기록을 초기화할까요?', '초기화', true);
+      if (!ok) return;
+      Object.keys(state.srs).forEach(k => {
+        if (state.srs[k]) state.srs[k].wrongCount = 0;
+      });
+      saveState();
+      renderHome();
+      showToast('오답 기록이 초기화되었습니다.');
+    });
+
+    document.getElementById('btnResetAll').addEventListener('click', async () => {
+      const ok = await openConfirmDialog('전체 진도 초기화', '모든 학습 진도, 연속 학습일, 오답 기록, 추가 단어가 초기화됩니다. 계속할까요?', '전체 초기화', true);
+      if (!ok) return;
+      localStorage.removeItem(STORAGE_KEY);
+      state = defaultState();
+      saveState();
+      applyTheme();
+      applySpeechRateUI();
+      renderHome();
+      renderWordList();
+      showToast('전체 진도가 초기화되었습니다.');
+    });
+
+    // ============================================================
+    // 9. INITIALIZATION & SAFE PWA HOOK
+    // ============================================================
+    if (window.matchMedia) {
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+        if (state.prefs.theme === 'system') applyTheme();
+      });
+    }
+
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      try {
+        // Optional: register ./sw.js when hosted with a service worker file on GitHub Pages
+        // Kept silent if no sw.js is present so single-file usage never throws errors.
+        navigator.serviceWorker.getRegistrations().catch(() => {});
+      } catch (e) {
+        // Ignore in sandboxed iframes
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme();
+      applySpeechRateUI();
+      initWordListFilters();
+      renderHome();
+      renderWordList();
+    });
+  </script>
+</body>
+</html>
